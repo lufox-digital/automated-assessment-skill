@@ -51,6 +51,11 @@ Helper skill for creating new checkpoint definitions in other skill repos.
 
 **Status** Accepted in [PR #161](https://github.com/lufox-digital/automated-assessment-skill/pull/161).
 
+**Touches:**
+
+- `skills/automated-assessment/scripts/compact-report.jq`
+- `skills/automated-assessment/references/checkpoint-workflow.md`
+
 An earlier candidate put all passing IDs on one line. In two large, pass-heavy
 fixtures replayed twice, the full JSON yielded four exact final answers in four
 attempts and the single-line view yielded three. The saved tool result for
