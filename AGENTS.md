@@ -7,6 +7,8 @@
 
 The **automated-assessment** skill provides systematic project compliance assessment against all installed Lufox skills. It uses scripted verification (mechanical checks) and domain-batched LLM review to ensure no requirement is missed.
 
+**ADRs:** no separate directory. The architecture guide records [key design decisions](docs/ARCHITECTURE.md#key-design-decisions), including [why the compact report lists one passing ID per line](docs/ARCHITECTURE.md#why-the-compact-view-emits-one-passing-id-per-line).
+
 ## Key Files
 
 | Path | Purpose |
