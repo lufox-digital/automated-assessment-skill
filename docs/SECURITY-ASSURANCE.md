@@ -13,7 +13,7 @@ This document states what a user can expect from this repository in terms of sec
 | Skill scaffold | `skills/automated-assessment/assets/skill-template/` | Copied by the user into a new skill |
 | Checkpoint runner | `skills/automated-assessment/scripts/run-checkpoints.sh`, `skills/automated-assessment/scripts/lib/command-allowlist.sh` | On the user's machine, in the root of the project under assessment |
 | Checkpoint validator | `skills/automated-assessment/scripts/validate-checkpoints.sh` | On a skill author's machine, against a `checkpoints.yaml` |
-| Repository checks | `Build/Scripts/check-plugin-version.sh`, `Build/hooks/pre-push`, `scripts/verify-harness.sh`, `tests/*.sh` | On contributors' machines (the pre-push hook, or run by hand); `tests/*.sh` also in this repository's CI |
+| Repository checks | `.pre-commit-config.yaml`, `scripts/verify-harness.sh`, `tests/*.sh` | On contributors' machines (`.envrc` installs the pre-commit hooks, the scripts are run by hand); `tests/*.sh` also in this repository's CI |
 
 The skill has no server component, stores no data, and handles no user accounts. The runner needs `bash`, `jq` and, for GitHub checks, an authenticated `gh` CLI; it installs nothing.
 
