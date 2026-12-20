@@ -61,47 +61,44 @@ mechanical:
     severity: error
     desc: "composer.json must be valid"
 
-  # Verification / claims checks — evidence before assertion. Adapted from
-  # the automated-assessment skill's references/verification-patterns.md
-  # (patterns 1 and 2); see that catalog for more (release-workflow green,
-  # dry-run artifacts, claim-substantiation rubric).
+  # Repository activity only. Never require this as change evidence.
   - id: MS-06
     type: command
-    # gh resolves {owner}/{repo} from the local origin remote. Counts a
-    # successful run on any branch — the scripted runner accepts only
-    # single-line patterns without $(...) command substitution, so the
-    # default branch is not resolved here; tighten with
-    # ?branch=<your-default-branch> if needed. The `if .workflow_runs[0]`
-    # guard returns false on repos with no runs, so `fromdateiso8601` is
-    # never handed a null (which would abort the filter); no runs -> fails.
-    # yamllint disable-line rule:line-length
-    pattern: 'gh api "repos/{owner}/{repo}/actions/runs?status=success&per_page=1" --jq "if .workflow_runs[0] then (.workflow_runs[0].updated_at | fromdateiso8601 | (now - .) < 86400) else false end" | grep -q true'
-    severity: error
-    desc: "Repository must have a successful CI run within the last 24 hours"
+    severity: info
+    desc: "Repository heartbeat on any branch within 24 hours"
+    pattern: |
+      set -eo pipefail
+      gh api "repos/{owner}/{repo}/actions/runs?status=success&per_page=1" |
+        jq -e '.workflow_runs[0].updated_at | fromdateiso8601 | (now - .) | . >= 0 and . < 86400'
 
+  # Opt in by adapting the workflow, environment and job below and
+  # supplying RUN_ID and ATTEMPT from the trusted CI orchestrator.
   - id: MS-07
     type: command
-    # THE PRUNE IDIOM — copy this shape for every `find` in a checkpoint.
-    #
-    # A checkpoint runs from the root of the repository under test, and the
-    # runner's auto-exclude list (vendor/, node_modules/, .Build/, ...) applies
-    # ONLY to glob targets of content checks — never to a command body, never
-    # to a file_exists glob, never to a precondition. A bare `find . -name ...`
-    # therefore walks straight into every vendored dependency: one precondition
-    # written that way matched
-    # .Build/vendor/typo3/cms-core/Configuration/RTE/SysNews.yaml and ran all
-    # 14 typo3-ckeditor5 checkpoints against an extension with no RTE code at
-    # all. In this checkpoint the leak would be silent in the other direction —
-    # a vendored dependency's own junit.xml would satisfy it.
-    #
-    # `-prune` short-circuits the descent instead of filtering matches, so it
-    # is also the cheap spelling on a large repo. `-mtime -1` is portable
-    # across GNU and BSD find. Adjust `-name 'junit*.xml'` to your project's
-    # test-report name.
-    # yamllint disable-line rule:line-length
-    pattern: "find . '(' -name vendor -o -name node_modules -o -name .Build -o -name .git ')' -prune -o -name 'junit*.xml' -type f -mtime -1 -print | grep -q ."
-    severity: warning
-    desc: "Test report must exist and be <24h old"
+    requires: .harness/validate-ci
+    severity: error
+    desc: "The selected CI attempt substantiates the candidate test claim"
+    pattern: |
+      set -eu
+      revision=$(git rev-parse --verify HEAD)
+      inputs=$(git rev-parse --verify HEAD:composer.lock)
+      test -z "$(git status --porcelain --untracked-files=normal)"
+      [[ ${RUN_ID:-} =~ ^[1-9][0-9]*$ && ${ATTEMPT:-} =~ ^[1-9][0-9]*$ ]]
+      api="repos/{owner}/{repo}/actions/runs/$RUN_ID/attempts/$ATTEMPT"
+      run=$(gh api "$api")
+      jobs=$(gh api "$api/jobs?per_page=100")
+      jq -en --argjson run "$run" --argjson page "$jobs" \
+        --argjson id "$RUN_ID" --argjson attempt "$ATTEMPT" \
+        --arg sha "$revision" --arg job "tests / PHP 8.4 / sqlite / $inputs" '
+        def passed: .status == "completed" and .conclusion == "success";
+        ($run | .id == $id and .run_attempt == $attempt and .head_sha == $sha
+          and .path == ".github/workflows/ci.yml" and passed) and
+        ($page | .total_count == (.jobs | length)) and
+        ([$page.jobs[] | select(.name == $job)] |
+          length == 1 and (.[0] | .run_id == $id and .run_attempt == $attempt
+            and .head_sha == $sha and passed and
+            ([.steps[] | select(.name == "Run functional tests")] |
+              length == 1 and (.[0] | passed))))'
 
 llm_reviews:
   # Subjective checks requiring LLM judgment

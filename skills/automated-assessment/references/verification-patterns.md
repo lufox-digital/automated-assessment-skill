@@ -13,39 +13,63 @@ Sessions where an agent declares work "tested and verified" without actually run
 
 All patterns below use `type: command`. The scripted runner (`scripts/run-checkpoints.sh`) does run `type: gh_api` checkpoints: it makes one `gh api <endpoint>` call, with `{owner}`, `{repo}` and `{default_branch}` filled in from the local `origin` remote, and tests the response with one `json_path` (`jq -e`) or `expect_contains`. The patterns below need more than that (a second call, arithmetic on a timestamp), so they are multi-line `command` bodies with inline `gh api` calls. A multi-line body runs as a script, screened by `is_safe_script_text` rather than by the one-line allowlist. `gh api` resolves the `{owner}` and `{repo}` placeholders itself when executed inside a git repository, so no additional templating is needed.
 
-Portable shell is required — the same checkpoints run on Linux CI and developer macOS machines. GNU-only flags like `stat -c` and `date -d` are avoided in favor of `find -mtime` and `gh api`-supplied timestamps.
+Use portable Bash, Git and jq on Linux and macOS.
 
-## Pattern 1: CI Run Recency
+## Pattern 1: Repository heartbeat
 
-Assert that the repository's default branch has a recent successful CI run.
+MS-06 in the scaffold answers only whether any branch had a recent green run.
+Use it for activity monitoring. A documentation build can satisfy it.
 
-```yaml
-- id: AA-01
-  type: command
-  pattern: |
-    DEFAULT=$(gh repo view --json defaultBranchRef --jq .defaultBranchRef.name)
-    AGE=$(gh api "repos/{owner}/{repo}/actions/runs?branch=$DEFAULT&status=success&per_page=1" \
-      --jq '.workflow_runs[0].updated_at | fromdateiso8601 | (now - .)')
-    [ -n "$AGE" ] && [ "${AGE%.*}" -lt 86400 ]
-  severity: error
-  desc: "Default branch must have a successful CI run within the last 24 hours"
-```
+## Pattern 2: Evidence for a specific change
 
-Uses the repo's actual default branch (not hardcoded `main`), and lets `jq` compute the age in seconds.
-
-## Pattern 2: Test-Report Artifact Present
-
-Assert a machine-readable test report exists and was produced in the last day. Uses `find -mtime` for macOS/Linux portability.
+Migrate old MS-07 report-age checks by copying the following example into
+a trusted checkpoint declaration. Adapt the exact workflow, job, step and
+input identity together. In the scaffold, add the tracked opt-in marker
+`.harness/validate-ci` and require MS-07 through the harness. A missing
+marker then produces incomplete verification. Supply RUN_ID and ATTEMPT
+from trusted CI for the exact checkout, including the merge ref if applicable.
 
 ```yaml
 - id: AA-02
   type: command
-  pattern: 'find build/logs/junit.xml -maxdepth 0 -mtime -1 2>/dev/null | grep -q .'
-  severity: warning
-  desc: "Test report must exist and be <24h old"
+  requires: .harness/validate-ci
+  severity: error
+  desc: "The selected CI attempt substantiates the candidate test claim"
+  pattern: |
+    set -eu
+    revision=$(git rev-parse --verify HEAD)
+    inputs=$(git rev-parse --verify HEAD:composer.lock)
+    test -z "$(git status --porcelain --untracked-files=normal)"
+    [[ ${RUN_ID:-} =~ ^[1-9][0-9]*$ && ${ATTEMPT:-} =~ ^[1-9][0-9]*$ ]]
+    api="repos/{owner}/{repo}/actions/runs/$RUN_ID/attempts/$ATTEMPT"
+    run=$(gh api "$api")
+    jobs=$(gh api "$api/jobs?per_page=100")
+    jq -en --argjson run "$run" --argjson page "$jobs" \
+      --argjson id "$RUN_ID" --argjson attempt "$ATTEMPT" \
+      --arg sha "$revision" --arg job "tests / PHP 8.4 / sqlite / $inputs" '
+      def passed: .status == "completed" and .conclusion == "success";
+      ($run | .id == $id and .run_attempt == $attempt and .head_sha == $sha
+        and .path == ".github/workflows/ci.yml" and passed) and
+      ($page | .total_count == (.jobs | length)) and
+      ([$page.jobs[] | select(.name == $job)] |
+        length == 1 and (.[0] | .run_id == $id and .run_attempt == $attempt
+          and .head_sha == $sha and passed and
+          ([.steps[] | select(.name == "Run functional tests")] |
+            length == 1 and (.[0] | passed))))'
 ```
 
-`find -mtime -1` matches files modified within the last day on both GNU and BSD `find`. The `-maxdepth 0` addresses a single named file without recursion.
+This example assumes a protected workflow that tests its head SHA, computes
+the Git blob ID of composer.lock for the job name and runs the required
+step without continue-on-error. Bind external inputs such as policy versions
+in the same way. Reject ambiguous results and truncated job lists. An old
+matching run remains valid unless the claim explicitly requires freshness.
+
+A failed evidence check means the claim lacks support. Inspect missing
+metadata, unavailable tools and skipped jobs separately from actual test
+failures. For local validation rerun the named suite on the exact candidate
+in a clean environment with failure on empty or skipped tests. Ignore old
+reports, even if copied or touched. Keep the report with its generating
+run, revision, inputs and environment. Never accept a summary sentence.
 
 ## Pattern 3: Release-Workflow Green Before Tag
 
