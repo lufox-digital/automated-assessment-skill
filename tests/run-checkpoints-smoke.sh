@@ -213,6 +213,33 @@ check "--force still counts the declared preconditions" "2 true pass" \
 uout=$( cd "$WORK" && bash "$RUNNER" --json "$WORK/precond-unmet.yaml" "$WORK/proj" 2>&1 )
 check "an unmet precondition still skips the skill" skipped "$(jq -r '.status' <<<"$uout")"
 
+# A multi-line body that exits 77 says it could not measure anything. That is
+# unmeasured coverage, not a finding; every other non-zero exit is one.
+cat > "$WORK/unmeasured.yaml" <<'EOF'
+version: 1
+skill_id: demo
+
+mechanical:
+  - id: DM-31
+    type: script
+    command: |
+      command -v no-such-tool-for-this-check || exit 77
+      exit 1
+    severity: error
+    desc: "a script that could not measure"
+  - id: DM-32
+    type: script
+    command: |
+      test -f README.md
+      exit 78
+    severity: error
+    desc: "a script with another non-zero exit"
+EOF
+mout=$( cd "$WORK" && bash "$RUNNER" --json "$WORK/unmeasured.yaml" "$WORK/proj" 2>&1 )
+check "exit 77 is skip, exit 78 is fail" "skip fail" "$(jq -r '[.checkpoints[].status] | join(" ")' <<<"$mout")"
+check "the skip names its reason"        "Script could not measure this (exit 77)" \
+    "$(jq -r '.checkpoints[0].evidence' <<<"$mout")"
+
 # A run whose only non-pass outcome is `blocked` must NOT exit 1: the exit code
 # gates releases, and a rejected command says nothing about the project.
 cat > "$WORK/blocked.yaml" <<'EOF'
