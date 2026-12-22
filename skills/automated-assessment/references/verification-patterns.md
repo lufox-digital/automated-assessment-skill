@@ -147,24 +147,39 @@ autoloader, so run it in a clean checkout after a fresh `composer install`.
     installed=$(composer install --dry-run --no-scripts --no-interaction 2>&1) || exit 77
     [[ $installed == *"Nothing to install, update or remove"* ]] || exit 77
     report=$(mktemp) || exit 77
-    trap 'rm -f "$report"' EXIT
+    events=$(mktemp) || exit 77
+    trap 'rm -f "$report" "$events"' EXIT
     rc=0
     php vendor/bin/phpunit --configuration "$config" --testsuite functional \
-      --fail-on-empty-test-suite --fail-on-skipped --fail-on-incomplete \
-      --fail-on-risky --log-junit "$report" || rc=$?
+      --fail-on-empty-test-suite --fail-on-risky \
+      --log-junit "$report" --log-events-text "$events" || rc=$?
     if grep -Eq '<(failure|error)[ >]' "$report"; then exit 1; fi
     grep -Eq '<testcase name="itKeepsTheContract[" ]' "$report" || exit 77
-    [[ $rc != 0 ]] || exit 0
-    [[ $rc == 1 || $rc == 2 ]] || exit 77
-    if grep -q '<skipped' "$report"; then exit 77; fi
-    exit 1
+    [[ -s $events ]] || exit 77
+    skipped=no
+    if grep -Eq '^Test (Suite )?(Skipped|Marked Incomplete) ' "$events"; then skipped=yes; fi
+    case $rc in
+      0) [[ $skipped == no ]] || exit 77 ;;
+      1|2)
+        if [[ $skipped == yes ]] &&
+          grep -Eq 'failOn(Skipped|Incomplete|AllIssues)="true"' "$config"; then exit 77; fi
+        exit 1 ;;
+      *) exit 77 ;;
+    esac
 ```
 
 The report goes to a new temporary file, so a report that was copied or touched
 in the project is never read. A failed assertion or an uncaught error in any
 test of the suite is `fail`, and so is a suite that PHPUnit fails for a risky
 test, a warning or a deprecation. A crash without a report, a run without the
-named test and a skipped or incomplete test are `skip`. An error can also come
+named test and a skipped or incomplete test in an otherwise successful suite are
+`skip`. Skipped tests are read from PHPUnit's event log, because the report has no
+entry for a class that is skipped as a whole; the option needs PHPUnit 10 or
+later. Do not add `--fail-on-skipped` or `--fail-on-incomplete`: PHPUnit then
+exits 1 for a skipped test as for a failed suite. A configuration that sets
+`failOnSkipped`, `failOnIncomplete` or `failOnAllIssues` has the same effect, so
+with one of them a skipped test always makes the result `skip` unless the report
+holds a failure or an error. An error can also come
 from the environment, such as a database that is down. The runner shows neither
 the test output nor the report, so run the PHPUnit command from the checkpoint
 by hand before calling a `fail` a defect. Other ignored files that the tests read, such as
@@ -201,14 +216,15 @@ For skill and plugin repos: the Release workflow run for the most recent tag mus
   pattern: |
     LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null) || exit 77  # no tag to check
     STATUS=$(gh api "repos/{owner}/{repo}/actions/runs?head_sha=$(git rev-list -n1 "$LATEST_TAG")&per_page=100" \
-      --jq '[.workflow_runs[] | select(.name == "Release")] | .[0] | if . then .conclusion // "unfinished" else "missing" end') || exit 77
-    [ "$STATUS" != "unfinished" ] || exit 77
+      --jq '(.total_count > (.workflow_runs | length)) as $more | [.workflow_runs[] | select(.name == "Release")] | .[0]
+        | if . then .conclusion // "unfinished" elif $more then "unread" else "missing" end') || exit 77
+    case "$STATUS" in unfinished|unread) exit 77 ;; esac
     [ "$STATUS" = "success" ]
   severity: error
   desc: "Latest tag's Release workflow must be green"
 ```
 
-Uses the tag's commit SHA (via `git rev-list -n1`) plus `gh api` with `{owner}/{repo}` placeholders, which `gh` resolves from the git remote. Exits `77` (skip) if the clone has no tag, while the run is unfinished, or if the API is unavailable. It needs the tags and the full history: use `fetch-depth: 0` with `actions/checkout`.
+Uses the tag's commit SHA (via `git rev-list -n1`) plus `gh api` with `{owner}/{repo}` placeholders, which `gh` resolves from the git remote. Exits `77` (skip) if the clone has no tag, while the run is unfinished, if the API is unavailable, or if the tag's commit has more than 100 runs and the newest 100 contain no Release run. It needs the tags and the full history: use `fetch-depth: 0` with `actions/checkout`.
 
 ## Pattern 4: Batch-Operation Dry-Run Artifact
 

@@ -137,17 +137,25 @@ mechanical:
       installed=$(composer install --dry-run --no-scripts --no-interaction 2>&1) || exit 77
       [[ $installed == *"Nothing to install, update or remove"* ]] || exit 77
       report=$(mktemp) || exit 77
-      trap 'rm -f "$report"' EXIT
+      events=$(mktemp) || exit 77
+      trap 'rm -f "$report" "$events"' EXIT
       rc=0
       php vendor/bin/phpunit --configuration "$config" --testsuite functional \
-        --fail-on-empty-test-suite --fail-on-skipped --fail-on-incomplete \
-        --fail-on-risky --log-junit "$report" || rc=$?
+        --fail-on-empty-test-suite --fail-on-risky \
+        --log-junit "$report" --log-events-text "$events" || rc=$?
       if grep -Eq '<(failure|error)[ >]' "$report"; then exit 1; fi
       grep -Eq '<testcase name="itKeepsTheContract[" ]' "$report" || exit 77
-      [[ $rc != 0 ]] || exit 0
-      [[ $rc == 1 || $rc == 2 ]] || exit 77
-      if grep -q '<skipped' "$report"; then exit 77; fi
-      exit 1
+      [[ -s $events ]] || exit 77
+      skipped=no
+      if grep -Eq '^Test (Suite )?(Skipped|Marked Incomplete) ' "$events"; then skipped=yes; fi
+      case $rc in
+        0) [[ $skipped == no ]] || exit 77 ;;
+        1|2)
+          if [[ $skipped == yes ]] &&
+            grep -Eq 'failOn(Skipped|Incomplete|AllIssues)="true"' "$config"; then exit 77; fi
+          exit 1 ;;
+        *) exit 77 ;;
+      esac
 
 llm_reviews:
   # Subjective checks requiring LLM judgment

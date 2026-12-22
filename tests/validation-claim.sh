@@ -33,17 +33,24 @@ case "$2" in
 esac
 STUB
 # Stands in for PHP: reports a version, or "runs" PHPUnit by copying the
-# prepared report to the path given with --log-junit. It refuses a call that
-# leaves out one of the options that decide what runs and what counts.
+# prepared report and event log to the paths it is given. It refuses a call that
+# leaves out one of the options that decide what runs and what counts, or that
+# fails on a skipped test: exit code 1 would not show a failed suite.
 cat > "$tmp/bin/php" <<'STUB'
 #!/usr/bin/env bash
 if [[ $1 == -r ]]; then printf '%s' "${PHP_FIXTURE:-8.4}"; exit 0; fi
 for option in '--configuration phpunit.xml.dist' '--testsuite functional' \
-    --fail-on-empty-test-suite --fail-on-skipped --fail-on-incomplete --fail-on-risky; do
+    --fail-on-empty-test-suite --fail-on-risky; do
     [[ " $* " == *" $option "* ]] || exit 64
 done
-while [[ $# -gt 0 && $1 != --log-junit ]]; do shift; done
-[[ ! -f ../report ]] || cat ../report > "$2"
+[[ " $* " != *" --fail-on-skipped "* && " $* " != *" --fail-on-incomplete "* ]] || exit 64
+while [[ $# -gt 0 ]]; do
+    case $1 in
+      --log-junit) [[ ! -f ../report ]] || cat ../report > "$2" ;;
+      --log-events-text) cat ../events > "$2" ;;
+    esac
+    shift
+done
 exit "${SUITE_RC:-0}"
 STUB
 cat > "$tmp/bin/composer" <<'STUB'
@@ -140,11 +147,17 @@ echo '<html>' > ../run
 outcome "CI: malformed response" MS-07 skip
 
 # --- MS-08: the suite is executed again ---
-# suite <expected status> <report body> <exit code>
+# PHPUnit's event log names every skipped test and class. The report has no
+# element for a class that is skipped as a whole.
+started='Test Runner Started'
+echo "$started" > ../events
+# suite <expected status> <report body> <exit code> [event]
 suite() {
     rm -f ../report
+    printf '%s\n' "$started" ${4:+"$4"} > ../events
     [[ -z $2 ]] || printf '<testsuites>%s</testsuites>\n' "$2" > ../report
-    SUITE_RC=$3 outcome "suite: exit $3, report $2" MS-08 "$1"
+    SUITE_RC=$3 outcome "suite: exit $3, report $2, event ${4:-none}" MS-08 "$1"
+    echo "$started" > ../events
 }
 case_ok='<testcase name="itKeepsTheContract"/>'
 suite pass "$case_ok" 0
@@ -152,7 +165,12 @@ suite fail '<testcase name="itKeepsTheContract"><failure type="x">y</failure></t
 suite skip '' 0
 suite skip '' 255
 suite skip '<testcase name="somethingElse"/>' 0
-suite skip '<testcase name="itKeepsTheContract"><skipped/></testcase>' 1
+skipped='<testcase name="skippedSibling"><skipped/></testcase>'
+suite skip '<testcase name="itKeepsTheContract"><skipped/></testcase>' 0 'Test Skipped (ATest::itKeepsTheContract)'
+suite skip "$case_ok$skipped" 0 'Test Skipped (ATest::skippedSibling)'
+suite skip "$case_ok$skipped" 0 'Test Marked Incomplete (ATest::skippedSibling)'
+suite skip "$case_ok" 0 'Test Suite Skipped (BTest, no database)'
+suite pass "$case_ok" 0 'Test Passed (ATest::itReportsTest Skipped (x))'
 suite fail '<testcase name="itKeepsTheContract"><error type="x">y</error></testcase>' 2
 suite fail "$case_ok"'<testcase name="another"><error type="x">y</error></testcase>' 2
 provider='<testcase name="itKeepsTheContract with data set &quot;one&quot;"'
@@ -163,8 +181,23 @@ suite skip "$case_ok" 255
 # PHPUnit fails a suite for a deprecation, a warning or a risky test without
 # writing an element for it.
 suite fail "$case_ok" 1
+suite fail "$case_ok$skipped" 1 'Test Skipped (ATest::skippedSibling)'
+suite fail "$case_ok" 1 'Test Suite Skipped (BTest, no database)'
+# With this configuration the exit code does not tell a skipped test from a
+# failed suite.
+for attribute in failOnSkipped failOnIncomplete failOnAllIssues; do
+    echo "<phpunit $attribute=\"true\"/>" > phpunit.xml.dist
+    git -c user.name=test -c user.email=test@example.org commit -qam "$attribute"
+    suite skip "$case_ok$skipped" 1 'Test Skipped (ATest::skippedSibling)'
+    suite skip "$case_ok" 1 'Test Suite Skipped (BTest, no database)'
+    suite fail "$case_ok" 1
+    git reset -q --hard HEAD~1
+done
 suite fail '<testcase name="somethingElse"><failure type="x">y</failure></testcase>' 1
 printf '%s\n' "$case_ok" > ../report
+: > ../events
+outcome "suite: no event log" MS-08 skip
+echo "$started" > ../events
 PHP_FIXTURE=8.3 outcome "suite: other PHP version" MS-08 skip
 COMPOSER_FIXTURE='Package operations: 1 install' outcome "suite: vendor differs from the lock file" MS-08 skip
 COMPOSER_RC=2 outcome "suite: Composer cannot compare" MS-08 skip
@@ -225,15 +258,19 @@ GH_DOWN=1 outcome "heartbeat: API unavailable" MS-06 skip
 printf 'version: 1\nskill_id: test\nmechanical:\n' > ../AA-03
 awk '/^- id: / { on = ($3 == "AA-03") } /^```/ { on = 0 } on' "$patterns" | sed 's/^/  /' >> ../AA-03
 git tag v1
-# release <expected status> <workflow runs>
+# release <expected status> <workflow runs> [total count]
 release() {
-    jq -n "{workflow_runs:$2}" > ../release
-    outcome "release: $2" AA-03 "$1"
+    jq -n "{workflow_runs:$2} | .total_count = ${3:-(.workflow_runs | length)}" > ../release
+    outcome "release: $2, total ${3:-complete}" AA-03 "$1"
 }
 release pass '[{name:"Release",conclusion:"success"}]'
 release fail '[{name:"Release",conclusion:"failure"}]'
 release fail '[{name:"Docs",conclusion:"success"}]'
 release skip '[{name:"Release",conclusion:null}]'
+# The list is longer than the page that was read.
+release skip '[{name:"Docs",conclusion:"success"}]' 101
+release pass '[{name:"Release",conclusion:"success"}]' 101
+release fail '[{name:"Release",conclusion:"failure"}]' 101
 GH_DOWN=1 outcome "release: API unavailable" AA-03 skip
 git tag -d v1 > /dev/null
 outcome "release: no tag in this clone" AA-03 skip
