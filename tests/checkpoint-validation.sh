@@ -59,7 +59,7 @@ check "a well-formed file passes" 0 "$rc"
 # Every type the validator accepts has a branch in the runner. An accepted type
 # without one would be reported as skip on every run.
 types=$(sed -n 's/^VALID_TYPES="\(.*\)"$/\1/p' "$VALIDATOR")
-check "the accepted types are readable" yes "$([ -n "$types" ] && echo yes || echo no)"
+check "the accepted types are readable" yes "$([[ -n "$types" ]] && echo yes || echo no)"
 for type in $types; do
     t=$(cp_file "type-$type" <<EOF
   - id: DM-01

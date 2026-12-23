@@ -14,21 +14,23 @@ trap 'rm -rf "$WORK"' EXIT
 
 fail=0
 check() { # check <name> <expected> <actual>
-    if [[ "$2" = "$3" ]]; then
-        echo "  ok   $1"
+    local name="$1" expected="$2" actual="$3"
+    if [[ "$expected" = "$actual" ]]; then
+        echo "  ok   $name"
     else
-        echo "  FAIL $1: expected '$2', got '$3'"
+        echo "  FAIL $name: expected '$expected', got '$actual'"
         fail=1
     fi
 }
 
 # fenced <file> <language> <text>: the fenced block of that language holding text
 fenced() {
-    awk -v lang="$2" -v text="$3" '
+    local file="$1" lang="$2" text="$3"
+    awk -v lang="$lang" -v text="$text" '
         $0 == "```" lang { collecting = 1; body = ""; next }
         /^```$/ && collecting { collecting = 0; if (index(body, text)) { printf "%s", body; exit } next }
         collecting { body = body $0 "\n" }
-    ' "$1"
+    ' "$file"
 }
 
 echo "pre-push templates (checkpoint-coverage-requirements.md)"
@@ -48,7 +50,8 @@ check "Rector writes nothing" 1 "$(grep -c 'rector process .*--dry-run.*--config
 
 # outcomes <project>: the status of every checkpoint, in file order
 outcomes() {
-    bash "$SKILL/scripts/run-checkpoints.sh" --json "$f" "$1" 2>/dev/null | jq -r '[.checkpoints[].status] | join(" ")'
+    local project="$1"
+    bash "$SKILL/scripts/run-checkpoints.sh" --json "$f" "$project" 2>/dev/null | jq -r '[.checkpoints[].status] | join(" ")'
 }
 mkdir -p "$WORK/none" "$WORK/green/vendor/bin" "$WORK/red/vendor/bin"
 for tool in phpstan phpunit php-cs-fixer rector; do
@@ -66,9 +69,10 @@ check "the block is found" yes "$([[ -s "$WORK/discover.sh" ]] && echo yes || ec
 home="$WORK/home"
 cache="$home/.claude/plugins/cache/market/demo"
 skill() { # skill <directory> [checkpoints key]
-    mkdir -p "$1"
-    printf -- '---\nname: x\n%s---\n' "${2:+checkpoints: $2
-}" > "$1/SKILL.md"
+    local dir="$1" override="${2:-}"
+    mkdir -p "$dir"
+    printf -- '---\nname: x\n%s---\n' "${override:+checkpoints: $override
+}" > "$dir/SKILL.md"
 }
 skill "$cache/1.0.0/skills/one" && : > "$cache/1.0.0/skills/one/checkpoints.yaml"
 skill "$cache/2.0.0/skills/one" && : > "$cache/2.0.0/skills/one/checkpoints.yaml"
