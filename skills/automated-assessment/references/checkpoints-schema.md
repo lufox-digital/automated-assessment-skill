@@ -106,7 +106,7 @@ Preconditions reuse the same types as mechanical checks but require fewer fields
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `type` | Yes | Check type: `file_exists`, `file_not_exists`, `contains`, `regex`, `json_path`, `command` |
+| `type` | Yes | Check type: `file_exists`, `contains`, `regex`, `json_path`, `command` |
 | `target` | Depends | File/path to check (required for file-based types) |
 | `pattern` | Depends | Pattern or expression (required for `contains`, `regex`, `json_path`, `command`) |
 
