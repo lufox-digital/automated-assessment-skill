@@ -24,8 +24,10 @@ Show test output as evidence before claiming work is complete — never say
 "try again", "should work now", "tested", "verified", or "all green" without
 pasted command output.
 
-The `checkpoints.yaml` shipped with this template enforces this mechanically
-(CI-run recency, test-report freshness). The full pattern catalog lives in the
+The `checkpoints.yaml` shipped with this template can check such a claim against
+the exact revision and inputs (MS-07 from a CI run, MS-08 by running the suite
+again; both are opt-in). MS-06 shows repository activity only and proves nothing
+about a change. The full pattern catalog lives in the
 automated-assessment skill's `references/verification-patterns.md`:
 https://github.com/lufox-digital/automated-assessment-skill/blob/main/skills/automated-assessment/references/verification-patterns.md
 

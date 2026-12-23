@@ -39,7 +39,8 @@
 # finding about the project, and never a reason to exit non-zero. A one-line
 # command whose first word names an executable that does not exist (missing
 # path, or not on PATH) is `skip` with evidence "executable not found: <word>"
-# for the same reason: it would only have measured the missing tool.
+# for the same reason: it would only have measured the missing tool. A
+# multi-line body says the same with `exit 77`, which is `skip` as well.
 
 set -euo pipefail
 
@@ -999,13 +1000,19 @@ run_checkpoint() {
                 if script_reason=$(is_safe_script_text "$cmd_text"); then
                     tmp_script=$(mktemp "${TMPDIR:-/tmp}/nrllm-assess-script.XXXXXX")
                     printf '%s\n' "$cmd_text" > "$tmp_script"
-                    if bash "$tmp_script" > /dev/null 2>&1; then
-                        status="pass"
-                        evidence="Script succeeded"
-                    else
-                        status="fail"
-                        evidence="Script failed"
-                    fi
+                    local script_rc=0
+                    bash "$tmp_script" > /dev/null 2>&1 || script_rc=$?
+                    # 77 is the script's own statement that it could not
+                    # measure anything (no evidence, tool or service missing).
+                    # That is no finding about the project, so it is a skip.
+                    case "$script_rc" in
+                        0)  status="pass"
+                            evidence="Script succeeded" ;;
+                        77) status="skip"
+                            evidence="Script could not measure this (exit 77)" ;;
+                        *)  status="fail"
+                            evidence="Script failed" ;;
+                    esac
                     rm -f "$tmp_script"
                 else
                     status="blocked"

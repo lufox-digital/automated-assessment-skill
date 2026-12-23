@@ -398,7 +398,7 @@ counts them separately (`total == pass + fail + skip + blocked`):
 |---|---|---|
 | `pass` | the check ran and the project satisfied it | — |
 | `fail` | the check ran and the project did not satisfy it | **yes** |
-| `skip` | the check does not apply here (no files match the glob, `gh` unavailable, the command's executable does not exist, ...) | no |
+| `skip` | the check does not apply here (no files match the glob, `gh` unavailable, the command's executable does not exist, ...) or could not measure anything (a multi-line body that exits 77) | no |
 | `blocked` | the runner **refused the command**, so it never ran | no — a defect in the *checkpoint* |
 
 `blocked` exists because reporting a refusal as a failure invents findings. In
@@ -425,6 +425,12 @@ Consequences to rely on:
   and multi-line `type: script` bodies and precondition commands are not
   covered. A checkpoint that needs a tool the project may lack should say so in
   `desc`, because its `skip` is silent.
+- A multi-line body that ends with **`exit 77`** is `skip` with evidence
+  `Script could not measure this (exit 77)`. Use it where a missing tool, an
+  unavailable service or incomplete evidence leaves the property unmeasured, so
+  that it is not reported as a defect. Every other non-zero exit is `fail`. One-line
+  commands and preconditions do not give 77 a meaning, and runners up to 2.21.2
+  report it as `fail`.
 - A refused **precondition** command is reported in the skipped-skill JSON with
   a reason that says `REFUSED by the runner allowlist`, not "precondition
   failed" — the skill was not measured, it was not found inapplicable.

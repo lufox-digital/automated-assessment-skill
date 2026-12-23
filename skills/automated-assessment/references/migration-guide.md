@@ -228,6 +228,10 @@ mechanical:
     desc: "README should have Codecov badge"
 ```
 
+## Replacing recency checks with evidence for a change
+
+A check for a recent green run or a recent report file does not show that a specific change was tested. Skills that copied those checks from an earlier scaffold follow the steps in [verification-patterns.md](verification-patterns.md#migrating-from-the-recency-checks).
+
 ## Rollout Plan
 
 ### Phase 1: Pilot Skills

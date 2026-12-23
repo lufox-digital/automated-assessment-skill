@@ -67,38 +67,95 @@ mechanical:
     severity: info
     desc: "Repository heartbeat on any branch within 24 hours"
     pattern: |
-      set -eo pipefail
-      gh api "repos/{owner}/{repo}/actions/runs?status=success&per_page=1" |
-        jq -e '.workflow_runs[0].updated_at | fromdateiso8601 | (now - .) | . >= 0 and . < 86400'
+      set -u
+      runs=$(gh api "repos/{owner}/{repo}/actions/runs?status=success&per_page=1") || exit 77
+      jq -en --argjson runs "$runs" '
+        $runs.workflow_runs[0].updated_at // empty | fromdateiso8601 | (now - .) | . >= 0 and . < 86400'
 
-  # Opt in by adapting the workflow, environment and job below and
-  # supplying RUN_ID and ATTEMPT from the trusted CI orchestrator.
+  # Evidence for a specific change, from a finished CI run. Opt in by committing
+  # the marker, adapting the workflow, environment, job and step below, and
+  # supplying RUN_ID and ATTEMPT from a separate trusted workflow. Exit 77
+  # reports missing or incomplete evidence as skip; exit 1 means the step failed.
   - id: MS-07
     type: command
     requires: .harness/validate-ci
     severity: error
     desc: "The selected CI attempt substantiates the candidate test claim"
     pattern: |
-      set -eu
-      revision=$(git rev-parse --verify HEAD)
-      inputs=$(git rev-parse --verify HEAD:composer.lock)
-      test -z "$(git status --porcelain --untracked-files=normal)"
-      [[ ${RUN_ID:-} =~ ^[1-9][0-9]*$ && ${ATTEMPT:-} =~ ^[1-9][0-9]*$ ]]
+      set -u
+      revision=$(git rev-parse --verify HEAD) || exit 77
+      inputs=$(git rev-parse --verify HEAD:composer.lock) || exit 77
+      changes=$(git status --porcelain --untracked-files=normal) || exit 77
+      [[ -z $changes ]] || exit 77
+      [[ ${RUN_ID:-} =~ ^[1-9][0-9]*$ && ${ATTEMPT:-} =~ ^[1-9][0-9]*$ ]] || exit 77
       api="repos/{owner}/{repo}/actions/runs/$RUN_ID/attempts/$ATTEMPT"
-      run=$(gh api "$api")
-      jobs=$(gh api "$api/jobs?per_page=100")
-      jq -en --argjson run "$run" --argjson page "$jobs" \
-        --argjson id "$RUN_ID" --argjson attempt "$ATTEMPT" \
-        --arg sha "$revision" --arg job "tests / PHP 8.4 / sqlite / $inputs" '
+      run=$(gh api "$api") || exit 77
+      jobs=$(gh api "$api/jobs?per_page=100") || exit 77
+      verdict=$(printf '%s\n%s\n' "$run" "$jobs" | jq -rs --argjson id "$RUN_ID" \
+        --argjson attempt "$ATTEMPT" --arg sha "$revision" \
+        --arg job "tests / PHP 8.4 / sqlite / $inputs" '
         def passed: .status == "completed" and .conclusion == "success";
-        ($run | .id == $id and .run_attempt == $attempt and .head_sha == $sha
-          and .path == ".github/workflows/ci.yml" and passed) and
-        ($page | .total_count == (.jobs | length)) and
-        ([$page.jobs[] | select(.name == $job)] |
-          length == 1 and (.[0] | .run_id == $id and .run_attempt == $attempt
-            and .head_sha == $sha and passed and
-            ([.steps[] | select(.name == "Run functional tests")] |
-              length == 1 and (.[0] | passed))))'
+        .[0] as $run | .[1] as $page |
+        [$page.jobs[] | select(.name == $job)] as $named |
+        [$named[].steps[]? | select(.name == "Run functional tests")] as $steps |
+        if ($run | .id == $id and .run_attempt == $attempt and .head_sha == $sha
+            and .path == ".github/workflows/ci.yml")
+          and $page.total_count == ($page.jobs | length)
+          and ($named | length == 1 and (.[0] | .run_id == $id
+            and .run_attempt == $attempt and .head_sha == $sha))
+          and ($steps | length) == 1
+        then
+          if $steps[0].status == "completed" and $steps[0].conclusion == "failure"
+          then "fail"
+          elif all($run, $named[0], $steps[0]; passed) then "pass"
+          else "incomplete" end
+        else "incomplete" end') || exit 77
+      case "$verdict" in
+        pass) exit 0 ;;
+        fail) exit 1 ;;
+        *) exit 77 ;;
+      esac
+
+  # Evidence for a specific change, by executing the suite again. Opt in by
+  # committing the marker and adapting the PHP version, the configuration file,
+  # the suite and the test name.
+  # A report that already exists is never read. It executes candidate code: do
+  # not run it in a workflow with secrets or a token that can write.
+  - id: MS-08
+    type: command
+    requires: .harness/validate-local
+    severity: error
+    desc: "The named suite passes when it is executed on the candidate"
+    pattern: |
+      set -u
+      config=phpunit.xml.dist
+      changes=$(git status --porcelain --untracked-files=normal) || exit 77
+      [[ -z $changes ]] || exit 77
+      git ls-files --error-unmatch composer.lock "$config" || exit 77
+      php=$(php -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION;') || exit 77
+      [[ $php == 8.4 ]] || exit 77
+      installed=$(composer install --dry-run --no-scripts --no-interaction 2>&1) || exit 77
+      [[ $installed == *"Nothing to install, update or remove"* ]] || exit 77
+      report=$(mktemp) || exit 77
+      events=$(mktemp) || exit 77
+      trap 'rm -f "$report" "$events"' EXIT
+      rc=0
+      php vendor/bin/phpunit --configuration "$config" --testsuite functional \
+        --fail-on-empty-test-suite --fail-on-risky \
+        --log-junit "$report" --log-events-text "$events" || rc=$?
+      if grep -Eq '<(failure|error)[ >]' "$report"; then exit 1; fi
+      grep -Eq '<testcase name="itKeepsTheContract[" ]' "$report" || exit 77
+      [[ -s $events ]] || exit 77
+      skipped=no
+      if grep -Eq '^Test (Suite )?(Skipped|Marked Incomplete) ' "$events"; then skipped=yes; fi
+      case $rc in
+        0) [[ $skipped == no ]] || exit 77 ;;
+        1|2)
+          if [[ $skipped == yes ]] &&
+            grep -Eq 'failOn(Skipped|Incomplete|AllIssues)="true"' "$config"; then exit 77; fi
+          exit 1 ;;
+        *) exit 77 ;;
+      esac
 
 llm_reviews:
   # Subjective checks requiring LLM judgment
