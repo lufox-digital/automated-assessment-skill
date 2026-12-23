@@ -601,7 +601,7 @@ checkpoint)`.
 llm_reviews:
   # mechanical-counterpart: GW-17
   - id: GW-21
-    domain: git-workflow
+    domain: repo-health
     prompt: |
       ...
 ```
