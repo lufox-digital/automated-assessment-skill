@@ -241,7 +241,7 @@ Add checkpoints to 3 skills:
 - agents
 
 ### Phase 2: Test Assessment
-Run `/assess` on the contexts project to validate the system.
+Run `/automated-assessment` on the contexts project to validate the system.
 
 ### Phase 3: Remaining Skills
 Add checkpoints to all other skills:

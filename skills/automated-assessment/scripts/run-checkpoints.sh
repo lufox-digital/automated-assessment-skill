@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # SPDX-FileCopyrightText: Lufox Digital GmbH
 # run-checkpoints.sh - Run mechanical checkpoint verification
-# Part of extension-assessment skill
+# Part of automated-assessment skill
 #
 # Usage: run-checkpoints.sh [--ignore-preconditions|--force] [--json] <checkpoint-file.yaml> <project-root>
 #

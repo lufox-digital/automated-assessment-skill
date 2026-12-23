@@ -1,8 +1,8 @@
 # Checkpoints for my-skill
-# This file is auto-discovered by the extension-assessment skill
+# This file is auto-discovered by the automated-assessment skill
 #
 # Schema version: 1
-# See: ~/.claude/skills/extension-assessment/references/checkpoints-schema.md
+# See: https://github.com/lufox-digital/automated-assessment-skill/blob/main/skills/automated-assessment/references/checkpoints-schema.md
 
 version: 1
 skill_id: my-skill-name

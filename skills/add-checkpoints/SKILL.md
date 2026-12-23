@@ -102,7 +102,7 @@ the YAML. Full evidence and correct spellings:
 
 ### Calibration Anchor
 
-Each checkpoint records its predicted defect class and retirement condition as YAML comments. Caps at `info` if missing. See `automated-assessment/references/calibration.md`.
+Each checkpoint records its predicted defect class and retirement condition as YAML comments. Caps at `info` if missing. See `../automated-assessment/references/calibration.md`.
 
 ### LLM Reviews
 
@@ -115,10 +115,11 @@ belongs in `mechanical`; keep both halves only with `# mechanical-counterpart: <
 
 ## Output
 
-Generates `checkpoints.yaml` in the skill's directory (schema: `../automated-assessment/references/checkpoints-schema.md`), plus a copy in the assets directory.
+Generates `checkpoints.yaml` in the skill's directory (schema: `../automated-assessment/references/checkpoints-schema.md`). The file lives only in the skill it checks; do not copy it anywhere else.
 
 ## References
 
 - Schema: `../automated-assessment/references/checkpoints-schema.md`
 - Migration guide: `../automated-assessment/references/migration-guide.md`
-- Existing checkpoints: `assets/*-checkpoints.yaml` (as examples)
+- Scaffold: `../automated-assessment/assets/skill-template/checkpoints.yaml`
+- Existing checkpoints as examples: the `checkpoints.yaml` of an installed skill

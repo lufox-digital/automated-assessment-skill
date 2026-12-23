@@ -13,9 +13,9 @@ The **automated-assessment** skill provides systematic project compliance assess
 
 | Path | Purpose |
 |------|---------|
-| `skills/automated-assessment/SKILL.md` | AI skill instructions — the `/assess` command |
+| `skills/automated-assessment/SKILL.md` | AI skill instructions — the `/automated-assessment` command |
 | `skills/automated-assessment/scripts/run-checkpoints.sh` | Mechanical checkpoint runner (bash) |
-| `skills/automated-assessment/assets/*.yaml` | Checkpoint definitions for each skill |
+| `skills/automated-assessment/assets/skill-template/checkpoints.yaml` | Scaffold for a skill's own checkpoint file |
 | `skills/automated-assessment/assets/llm-rubric-repo-health.md` | LLM review rubrics (repo-health domain) |
 | `skills/automated-assessment/assets/llm-rubric-dependency-compatibility.md` | LLM review rubrics (dependency-compatibility, pre-push domains) |
 | `skills/automated-assessment/references/checkpoints-schema.md` | Checkpoint YAML schema |
@@ -44,13 +44,13 @@ Each checkpoint file can declare `preconditions:` — conditions that must ALL p
 ### CLI
 
 ```bash
-/assess                          # All matching skills
-/assess skill-repo typo3-testing # Specific skills only
-/assess --force                  # Ignore preconditions
-/assess --mechanical-only        # Skip LLM reviews
-/assess dependency-compatibility # Multi-version dependency checks
-/assess --pre-push               # Local CI validation gate
-/assess --check-coverage         # Verify checkpoint coverage
+/automated-assessment                               # All matching skills
+/automated-assessment skill-repo typo3-testing      # Specific skills only
+/automated-assessment --force                       # Ignore preconditions
+/automated-assessment --mechanical-only             # Skip LLM reviews
+/automated-assessment dependency-compatibility      # Multi-version dependency checks
+/automated-assessment --pre-push                    # Local CI validation gate
+/automated-assessment --check-coverage              # Verify checkpoint coverage
 ```
 
 ## Commands
@@ -60,13 +60,13 @@ Each checkpoint file can declare `preconditions:` — conditions that must ALL p
 bash skills/automated-assessment/scripts/run-checkpoints.sh <checkpoints.yaml> <project-root>
 
 # Run the full assessment via Claude Code slash command
-/assess                          # All matching skills
-/assess skill-repo typo3-testing # Specific skills only
-/assess --force                  # Ignore preconditions
-/assess --mechanical-only        # Skip LLM reviews
-/assess dependency-compatibility # Multi-version dependency checks
-/assess --pre-push               # Local CI validation gate
-/assess --check-coverage         # Verify checkpoint coverage
+/automated-assessment                               # All matching skills
+/automated-assessment skill-repo typo3-testing      # Specific skills only
+/automated-assessment --force                       # Ignore preconditions
+/automated-assessment --mechanical-only             # Skip LLM reviews
+/automated-assessment dependency-compatibility      # Multi-version dependency checks
+/automated-assessment --pre-push                    # Local CI validation gate
+/automated-assessment --check-coverage              # Verify checkpoint coverage
 
 # Verify agent harness compliance
 bash scripts/verify-harness.sh --format=text --status

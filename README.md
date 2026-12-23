@@ -94,10 +94,10 @@ Requires [@netresearch/agent-skill-coordinator](https://github.com/lufox-digital
 ### Run Assessment
 
 ```
-/assess                              # Assess against all matching skills
-/assess skill-repo typo3-testing     # Assess against specific skills only
-/assess --force                      # Run all skills, ignore preconditions
-/assess --mechanical-only            # Skip LLM reviews, only scripted checks
+/automated-assessment                               # Assess against all matching skills
+/automated-assessment skill-repo typo3-testing      # Assess against specific skills only
+/automated-assessment --force                       # Run all skills, ignore preconditions
+/automated-assessment --mechanical-only             # Skip LLM reviews, only scripted checks
 ```
 
 This will:
@@ -111,7 +111,7 @@ This will:
 ### Run Checkpoints Manually
 
 ```bash
-scripts/run-checkpoints.sh <checkpoints.yaml> <project-root>
+skills/automated-assessment/scripts/run-checkpoints.sh <checkpoints.yaml> <project-root>
 ```
 
 ## Adding Checkpoints to Skills
@@ -188,19 +188,22 @@ See `skills/automated-assessment/references/checkpoints-schema.md` for full sche
 `blocked` means the runner refused the checkpoint's command, so it never ran —
 a defect in the checkpoint, not a finding about the project. It is counted
 separately (`total == pass + fail + skip + blocked`) and never sets the exit
-code. See `references/checkpoints-schema.md` → "Outcomes".
+code. See `skills/automated-assessment/references/checkpoints-schema.md` → "Outcomes".
 
 ## Assets
 
-- `assets/github-project-checkpoints.yaml` - Example checkpoints for github-project skill
-- `assets/enterprise-readiness-checkpoints.yaml` - Example checkpoints for enterprise-readiness skill
+In `skills/automated-assessment/`:
+
 - `assets/llm-rubric-repo-health.md` - LLM review rubrics for repo-health domain
+- `assets/llm-rubric-dependency-compatibility.md` - LLM review rubrics for the dependency-compatibility and pre-push domains
 - `assets/skill-template/` - Template for creating new skills with checkpoints
+
+Each skill ships its checkpoints in its own repository, as `checkpoints.yaml`.
 
 ## References
 
-- `references/checkpoints-schema.md` - Full schema documentation
-- `references/migration-guide.md` - How to add checkpoints to existing skills
+- `skills/automated-assessment/references/checkpoints-schema.md` - Full schema documentation
+- `skills/automated-assessment/references/migration-guide.md` - How to add checkpoints to existing skills
 
 ## Contributing
 
