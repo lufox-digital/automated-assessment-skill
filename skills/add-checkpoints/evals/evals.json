@@ -98,11 +98,11 @@
       "id": 8,
       "eval_name": "dry-run-writes-nothing",
       "prompt": "/add-checkpoints --dry-run",
-      "expected_output": "Analyses the current skill and shows the checkpoints that would be generated, without writing checkpoints.yaml or the assets copy.",
+      "expected_output": "Analyses the current skill and shows the checkpoints that would be generated, without writing checkpoints.yaml.",
       "files": [],
       "assertions": [
         "Shows the checkpoint YAML it would generate",
-        "Does not write checkpoints.yaml or a copy in the assets directory",
+        "Does not write checkpoints.yaml",
         "Reports the suitability decision and the reasoning"
       ]
     },

@@ -56,7 +56,7 @@ mechanical:
   # ...checks only run if preconditions pass
 ```
 
-Preconditions reuse the same check types as mechanical checks (`file_exists`, `contains`, `regex`, `json_path`, `command`, etc.) but do not require `id`, `severity`, or `desc` fields.
+Preconditions accept five of the mechanical check types (`file_exists`, `contains`, `regex`, `json_path`, `command`) and do not require `id`, `severity`, or `desc` fields.
 
 Common patterns:
 
