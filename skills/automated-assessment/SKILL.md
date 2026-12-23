@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: CC-BY-SA-4.0
 # SPDX-FileCopyrightText: Lufox Digital GmbH
 name: automated-assessment
-description: "Use when assessing project compliance against checkpoint-enabled skills, running /assess, triaging assessment results, or planning measurable improvements to coverage, mutation testing, or quality gates. Also use for checkpoint-backed release-readiness checks. A standalone code review or a small prose edit does not by itself require a project-wide assessment."
+description: "Use when assessing project compliance against checkpoint-enabled skills, running /automated-assessment, triaging assessment results, or planning measurable improvements to coverage, mutation testing, or quality gates. Also use for checkpoint-backed release-readiness checks. A standalone code review or a small prose edit does not by itself require a project-wide assessment."
 license: "(MIT AND CC-BY-SA-4.0). See LICENSE-MIT and LICENSE-CC-BY-SA-4.0"
 compatibility: "Requires bash, jq, gh CLI."
 metadata:
@@ -19,17 +19,21 @@ Systematic compliance assessment against checkpoint-enabled skills.
 ## Usage
 
 ```
-/assess                              # All matching skills
-/assess skill-repo typo3-testing     # Specific skills only
-/assess --force                      # Ignore preconditions
-/assess --mechanical-only            # Scripted checks only
-/assess --autofix                    # Fix issues automatically
-/assess --review                     # Categorize failures
-/assess --autoimprove                # Fix + propose improvements
-/assess dependency-compatibility     # Dependency compat checks
-/assess --pre-push                   # Pre-push validation gate
-/assess --check-coverage             # Verify checkpoint coverage
+/automated-assessment                               # All matching skills
+/automated-assessment skill-repo typo3-testing      # Specific skills only
+/automated-assessment --force                       # Ignore preconditions
+/automated-assessment --mechanical-only             # Scripted checks only
+/automated-assessment --autofix                     # Fix issues automatically
+/automated-assessment --review                      # Categorize failures
+/automated-assessment --autoimprove                 # Fix + propose improvements
+/automated-assessment dependency-compatibility      # Dependency compat checks
+/automated-assessment --pre-push                    # Pre-push validation gate
+/automated-assessment --check-coverage              # Verify checkpoint coverage
 ```
+
+The command is the name of this skill. In a Claude Code plugin the full form is
+`/automated-assessment:automated-assessment`, which also works when another
+command uses the short name.
 
 ### Options
 
@@ -66,10 +70,10 @@ task list. Keep a small, already scoped change focused; do not manufacture an un
 assessment or substitute a near-miss skill when no checkpoints cover the request.
 
 ### Workflow
-1. `/assess` with relevant skills
+1. `/automated-assessment` with relevant skills
 2. Review gap report — this becomes the task list
 3. Fix in priority order (errors before warnings; use `--autofix` for automated resolution)
-4. Re-run `/assess` to verify
+4. Re-run `/automated-assessment` to verify
 
 ## When nothing offered fits, say so
 
@@ -82,9 +86,9 @@ has no report to emit and the answer is prose to the caller, naming the gap and 
 misses. Do not synthesise a `skill_gaps` row for it — that shape carries the `skill` whose
 checkpoint failed, and here no skill was selected and nothing was measured.
 
-## Running one skill's checks without `/assess`
+## Running one skill's checks without `/automated-assessment`
 
-The one-hop form is the slash command with the skill named — `/assess
+The one-hop form is the slash command with the skill named — `/automated-assessment
 typo3-extension-upgrade` — and it is the one to reach for from inside another
 skill's workflow. It needs no path.
 

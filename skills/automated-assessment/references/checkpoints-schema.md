@@ -106,7 +106,7 @@ Preconditions reuse the same types as mechanical checks but require fewer fields
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `type` | Yes | Check type: `file_exists`, `file_not_exists`, `contains`, `regex`, `json_path`, `command` |
+| `type` | Yes | Check type: `file_exists`, `contains`, `regex`, `json_path`, `command` |
 | `target` | Depends | File/path to check (required for file-based types) |
 | `pattern` | Depends | Pattern or expression (required for `contains`, `regex`, `json_path`, `command`) |
 
@@ -156,7 +156,7 @@ preconditions:
 
 The value is a single path. It is tested with a plain `[[ -f ]]`/`[[ -d ]]`, exactly as a `file_exists` precondition is — **no glob, no brace expansion**; the validator errors on either, because such a value matches nothing and would remove the checkpoint from every run.
 
-When the path is absent the checkpoint is **left out of the run**: no row in `checkpoints[]`, no outcome, and `total` is one smaller. It is deliberately not a `skip`. A `skip` says the check ran into something it could not measure and stays in the report; an inapplicable checkpoint should not enlarge the report at all, which is the whole point of gating — a default `/assess` on a Python repository should be short, not padded with rows saying "not applicable".
+When the path is absent the checkpoint is **left out of the run**: no row in `checkpoints[]`, no outcome, and `total` is one smaller. It is deliberately not a `skip`. A `skip` says the check ran into something it could not measure and stays in the report; an inapplicable checkpoint should not enlarge the report at all, which is the whole point of gating — a default `/automated-assessment` on a Python repository should be short, not padded with rows saying "not applicable".
 
 The invariant `total == pass + fail + skip + blocked` therefore still holds. Omissions are counted separately:
 

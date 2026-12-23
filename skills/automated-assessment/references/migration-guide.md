@@ -56,7 +56,7 @@ mechanical:
   # ...checks only run if preconditions pass
 ```
 
-Preconditions reuse the same check types as mechanical checks (`file_exists`, `contains`, `regex`, `json_path`, `command`, etc.) but do not require `id`, `severity`, or `desc` fields.
+Preconditions accept five of the mechanical check types (`file_exists`, `contains`, `regex`, `json_path`, `command`) and do not require `id`, `severity`, or `desc` fields.
 
 Common patterns:
 
@@ -241,7 +241,7 @@ Add checkpoints to 3 skills:
 - agents
 
 ### Phase 2: Test Assessment
-Run `/assess` on the contexts project to validate the system.
+Run `/automated-assessment` on the contexts project to validate the system.
 
 ### Phase 3: Remaining Skills
 Add checkpoints to all other skills:

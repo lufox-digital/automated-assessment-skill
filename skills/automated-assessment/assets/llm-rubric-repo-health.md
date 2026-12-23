@@ -4,7 +4,7 @@
 # LLM Rubric: repo-health Domain
 
 This file contains detailed rubrics for LLM-based reviews in the repo-health domain.
-Reference specific sections using markdown anchors (e.g., `references/llm-rubric.md#badge-order`).
+Reference specific sections using markdown anchors (e.g., `assets/llm-rubric-repo-health.md#badge-order`).
 
 ---
 

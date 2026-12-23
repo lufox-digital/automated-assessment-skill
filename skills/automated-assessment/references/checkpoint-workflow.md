@@ -66,7 +66,7 @@ For each discovered skill, evaluate its `preconditions:` block. All precondition
 ```bash
 # For each discovered checkpoint file:
 # 1. Parse the preconditions block
-# 2. Run each precondition (same types as mechanical checks)
+# 2. Run each precondition (file_exists, contains, regex, json_path or command)
 # 3. If ANY fails -> skip this skill entirely
 # 4. If ALL pass -> proceed to mechanical checks
 ```

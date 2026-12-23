@@ -170,10 +170,10 @@ Test mocks must mock methods that exist on the interface/class across all suppor
 
 ## Integration with Assessment
 
-This assessment is triggered automatically when the `/assess` command detects multi-major-version constraints. It can also be invoked directly:
+This assessment is triggered automatically when the `/automated-assessment` command detects multi-major-version constraints. It can also be invoked directly:
 
 ```
-/assess dependency-compatibility
+/automated-assessment dependency-compatibility
 ```
 
 The assessment adds its results to the standard compliance report under the `dependency-compatibility` domain.

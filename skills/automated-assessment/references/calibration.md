@@ -15,7 +15,7 @@ This reference covers:
 
 A checkpoint accumulates calibration debt when any of these is true:
 
-- It has never flagged a real defect in N consecutive `/assess` runs (likely redundant — the rule is already enforced upstream, or the failure mode no longer occurs).
+- It has never flagged a real defect in N consecutive `/automated-assessment` runs (likely redundant — the rule is already enforced upstream, or the failure mode no longer occurs).
 - A real defect shipped that the checkpoint should have caught but didn't (false negative — the rule is too narrow).
 - The checkpoint repeatedly flags issues the team dismisses as noise (false positive — the rule is miscalibrated or context-blind).
 
@@ -69,7 +69,7 @@ This rule applies at checkpoint *generation* time, via `add-checkpoints`. For ea
 ```yaml
 - id: TYPO3-CGL-01
   # Predicts: PHP-CS-Fixer violations that block CI green.
-  # Calibration: retire if no real CI break in 6 months of /assess runs.
+  # Calibration: retire if no real CI break in 6 months of /automated-assessment runs.
   type: command
   # (other fields omitted)
 ```

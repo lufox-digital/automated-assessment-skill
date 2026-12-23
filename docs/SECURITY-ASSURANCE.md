@@ -19,7 +19,7 @@ The skill has no server component, stores no data, and handles no user accounts.
 
 ## Actors and data flow
 
-1. The user runs `/assess`. The agent discovers the `checkpoints.yaml` of every installed skill (`skills/automated-assessment/references/checkpoint-workflow.md`).
+1. The user runs `/automated-assessment`. The agent discovers the `checkpoints.yaml` of every installed skill (`skills/automated-assessment/references/checkpoint-workflow.md`).
 2. For each file, the agent calls `run-checkpoints.sh <checkpoints.yaml> <project-root>`. The runner changes into the project root, evaluates the preconditions and runs each mechanical checkpoint: file tests, `grep`, `jq`, `gh api` calls and allowlisted commands.
 3. The runner prints one result per checkpoint (`pass`, `fail`, `skip`, `blocked`), or a JSON report with `--json`.
 4. For `llm_review` checkpoints the agent starts review agents that read the project together with the rubrics in `assets/llm-rubric-*.md`.

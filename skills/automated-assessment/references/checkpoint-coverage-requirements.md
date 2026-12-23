@@ -123,7 +123,7 @@ Skills dealing with testing must include checkpoints that verify:
 
 ## Validating Checkpoint Coverage
 
-The `/assess --review` command can identify skills with missing checkpoint coverage. When a real-world issue would not have been caught by existing checkpoints, it is classified as a `skill-gap`.
+The `/automated-assessment --review` command can identify skills with missing checkpoint coverage. When a real-world issue would not have been caught by existing checkpoints, it is classified as a `skill-gap`.
 
 ### Coverage Audit Workflow
 

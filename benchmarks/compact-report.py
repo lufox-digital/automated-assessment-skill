@@ -4,7 +4,7 @@
 
 The model invokes the same wrapper in both arms. The wrapper selects the view.
 These trials measure reading that result and retrieving detail from the saved
-report. They do not measure format discovery, /assess routing or text output.
+report. They do not measure format discovery, /automated-assessment routing or text output.
 """
 
 import argparse

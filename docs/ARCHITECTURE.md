@@ -13,13 +13,13 @@ The automated-assessment skill provides systematic project compliance verificati
 
 Bash script that parses checkpoint YAML definitions and executes mechanical checks (file existence, content matching, regex, JSON path, command execution). Returns structured JSON results.
 
-### Checkpoint Definitions (`skills/automated-assessment/assets/*.yaml`)
+### Checkpoint Definitions (`checkpoints.yaml` in each assessed skill)
 
-YAML files defining checkpoints per skill domain. Each file declares preconditions, mechanical checks, and LLM review prompts. Schema documented in `skills/automated-assessment/references/checkpoints-schema.md`.
+YAML files defining checkpoints. Each skill ships its own in its own repository; `skills/automated-assessment/assets/skill-template/checkpoints.yaml` is the scaffold. Each file declares preconditions, mechanical checks, and LLM review prompts. Schema documented in `skills/automated-assessment/references/checkpoints-schema.md`.
 
 ### LLM Review Rubrics (`skills/automated-assessment/assets/llm-rubric-*.md`)
 
-Markdown rubrics that guide LLM agents during subjective quality reviews. Grouped by domain (repo-health, security, code-quality, etc.).
+Markdown rubrics that guide LLM agents during subjective quality reviews. One file covers repo-health, the other dependency-compatibility and pre-push.
 
 ### Add-Checkpoints Skill (`skills/add-checkpoints/`)
 
@@ -28,7 +28,7 @@ Helper skill for creating new checkpoint definitions in other skill repos.
 ## Data Flow
 
 ```
-/assess command
+/automated-assessment command
   -> Discover installed skills with checkpoints.yaml
   -> Evaluate preconditions (skip non-matching project types)
   -> Run mechanical checks via run-checkpoints.sh
