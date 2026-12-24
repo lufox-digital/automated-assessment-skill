@@ -85,6 +85,7 @@ skill "$local/1.0.0/skills/three" && : > "$local/1.0.0/skills/three/checkpoints.
 skill "$local/2.0.0/skills/three" && : > "$local/2.0.0/skills/three/checkpoints.yaml"
 skill "$home/.claude/skills/own" && : > "$home/.claude/skills/own/checkpoints.yaml"
 skill "$home/.claude/skills/plugin/skills/two" && : > "$home/.claude/skills/plugin/skills/two/checkpoints.yaml"
+skill "$home/.claude/skills/plugin/skills/zero"
 jq -n --arg path "$cache/2.0.0" --arg local "$local" --arg project "$WORK/none" '{version: 2, plugins: {
         "demo@market": [{scope: "user", installPath: $path}],
         "local@market": [
@@ -99,7 +100,24 @@ $cache/2.0.0/skills/quoted/rules/quoted.yaml
 $local/1.0.0/skills/three/checkpoints.yaml
 $home/.claude/skills/own/checkpoints.yaml
 $home/.claude/skills/plugin/skills/two/checkpoints.yaml"
-got="$(cd "$WORK/none" && HOME="$home" bash "$WORK/discover.sh" 2>/dev/null | sed 's/^Found: //' | sort)"
-check "it lists the installed version for this project, an override and personal skills" "$(sort <<<"$want")" "$got"
+# discover <project>: the files the block lists; its messages are in $WORK/err
+discover() {
+    local project="$1"
+    (cd "$project" && HOME="$home" bash "$WORK/discover.sh" 2>"$WORK/err") | sed 's/^Found: //' | sort
+}
+check "it lists the installed version for this project, an override and personal skills" "$(sort <<<"$want")" "$(discover "$WORK/none")"
+check "a readable registry causes no message" "" "$(cat "$WORK/err")"
+(cd "$WORK/none" && HOME="$home" bash "$WORK/discover.sh" >/dev/null 2>&1)
+check "a last skill without checkpoints is no error" 0 $?
+ln -s none "$WORK/link"
+check "a project opened through a symlink is the same project" "$(sort <<<"$want")" "$(discover "$WORK/link")"
+registry="$home/.claude/plugins/installed_plugins.json"
+personal="$(grep "$home/.claude/skills/" <<<"$want" | sort)"
+printf '{"version": 2, "plugins": {' > "$registry"
+check "a malformed registry leaves the personal skills" "$personal" "$(discover "$WORK/none")"
+check "a malformed registry is reported" yes "$(grep -qF "ERROR: cannot read $registry" "$WORK/err" && echo yes || echo no)"
+rm "$registry"
+check "a missing registry leaves the personal skills" "$personal" "$(discover "$WORK/none")"
+check "a missing registry is no error" "" "$(cat "$WORK/err")"
 
 exit "$fail"

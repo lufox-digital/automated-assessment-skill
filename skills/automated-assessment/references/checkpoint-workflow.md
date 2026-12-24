@@ -10,37 +10,29 @@ Detailed assessment workflow, checkpoint format, agent prompts, and validation r
 ### Step 1: Discover Checkpoints
 
 ```bash
-# Find all skills with checkpoints. Run this in the root of the assessed
-# project: a plugin installed for another project is left out. The plugin cache keeps old versions, so the
-# installed version of each plugin comes from installed_plugins.json. Personal
-# skills are single skills or whole plugins below ~/.claude/skills.
+# Find all skills with checkpoints; run this in the root of the assessed project.
+# The plugin cache keeps old versions, the registry names the installed ones.
+# Personal skills are single skills or whole plugins below ~/.claude/skills.
+registry=~/.claude/plugins/installed_plugins.json entries=""
+[[ ! -e "$registry" ]] ||
+  entries=$(jq -r '.plugins[][] | [.installPath, .projectPath // ""] | @tsv' "$registry") ||
+  echo "ERROR: cannot read $registry; installed plugins are missing below" >&2
 {
-  jq -r --arg project "$PWD" \
-    '.plugins[][] | select((.projectPath // $project) == $project).installPath' \
-    ~/.claude/plugins/installed_plugins.json 2>/dev/null
+  while IFS=$'\t' read -r path project; do
+    [[ -z "$project" || "$project" -ef . ]] && printf '%s\n' "$path"
+  done <<<"$entries"
   printf '%s\n' ~/.claude/skills/*
 } | sort -u | while IFS= read -r root; do
   for skill_md in "$root/SKILL.md" "$root"/skills/*/SKILL.md; do
-    [[ -f "$skill_md" ]] || continue
-    skill_dir="${skill_md%/SKILL.md}"
-    checkpoints_yaml="$skill_dir/checkpoints.yaml"
-
-    # Check override in front matter
+    [[ -n "$root" && -f "$skill_md" ]] || continue
+    # The key `checkpoints:` in the front matter, else checkpoints.yaml
     override=$(tr -d '\r' < "$skill_md" | awk '
       /^---$/ { if (++fences == 2) exit; next }
       fences == 1 && sub(/^checkpoints:[ \t]*/, "") {
         sub(/[ \t]+#.*$/, ""); gsub(/["\047]/, ""); sub(/[ \t]+$/, ""); print; exit
       }')
-
-    if [[ -n "$override" ]]; then
-      checkpoint_file="$skill_dir/$override"
-    elif [[ -f "$checkpoints_yaml" ]]; then
-      checkpoint_file="$checkpoints_yaml"
-    else
-      continue  # No checkpoints for this skill
-    fi
-
-    echo "Found: $checkpoint_file"
+    file="${skill_md%/SKILL.md}/${override:-checkpoints.yaml}"
+    [[ -z "$override" && ! -f "$file" ]] || echo "Found: $file"
   done
 done
 ```
