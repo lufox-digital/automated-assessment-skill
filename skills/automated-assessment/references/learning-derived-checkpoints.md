@@ -11,7 +11,7 @@ How **`checkpoint` destination** materializations from `retro-skill` translate i
 
 A friction finding routes to the `checkpoint` destination when **all** of the following hold:
 
-- The rule is **mechanically detectable** (regex, file presence, command exit code, JSON/YAML path query)
+- The rule is **mechanically detectable** (regex, file presence, command exit code, JSON path query)
 - It can be checked **without LLM reasoning**
 - It enforces a **stable, project-scoped or skill-scoped invariant**
 
@@ -27,9 +27,9 @@ The authoritative schema is in `references/checkpoints-schema.md`. A checkpoint 
 
 ```yaml
 - id: <PREFIX>-<NN>                   # e.g. AH-22, SR-15, RT-10
-  type: <one of 10 types — see below>
+  type: <one of the types below>
   target: <path or glob>              # Required for most types; not for `command`
-  pattern: <regex|jq path|yq path|shell command>
+  pattern: <regex|jq path|shell command>
   severity: error | warning | info
   desc: "<what the check enforces>"
   fix_skill: <skill-id>               # Optional; overrides default fix routing
@@ -59,7 +59,6 @@ a named authority reads as "the standard" to every later maintainer (schema
 | `contains`, `not_contains` | `target`, `pattern` (literal string) | |
 | `regex`, `regex_not` | `target`, `pattern` (regex) | Field is `pattern:`, NOT `value:` |
 | `json_path` | `target`, `pattern` (jq path expression) | |
-| `yaml_path` | `target`, `pattern` (yq path expression) | |
 | `gh_api` | `endpoint`, plus `expect_contains` or `json_path` | |
 | `command` | `pattern` (the shell command) | No `target` |
 

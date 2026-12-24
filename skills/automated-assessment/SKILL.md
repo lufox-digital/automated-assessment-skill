@@ -114,11 +114,13 @@ trials and attempted in none — no trial in twelve bound a variable of any kind
 so a path that has to be assembled is a path that is not taken. The same check
 written into the body as a block that runs as pasted was run three of three.
 `--force` skips preconditions where the caller already knows they hold; `--json`
-for a machine-readable report. Each result line carries the checkpoint id, its
-`desc`, and an evidence string; for a `script`-type check that evidence is only
-"Script failed" — the runner does not pass the script's own output through — so
-the check's `desc` is what tells you where to look. A `blocked` line means the
-runner refused the command and the check never ran.
+for a machine-readable report. Each result line carries the checkpoint id and its
+`desc`; `fail` and `blocked` lines add an evidence string. The evidence of `pass`
+and `skip` is only in the `--json` report, which has no `desc`. For a
+`script`-type check the evidence is only "Script failed" — the runner does not
+pass the script's own output through — so the check's `desc` is what tells you
+where to look. A `blocked` line means the runner refused the command and the
+check never ran.
 
 ## Checkpoint Types
 

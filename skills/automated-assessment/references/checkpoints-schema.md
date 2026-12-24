@@ -194,7 +194,6 @@ AG-01  = agents checkpoint 1
 | `regex` | File matches regex pattern | `target`, `pattern` |
 | `regex_not` | Pattern is absent from matched file(s) | `target`, `pattern` |
 | `json_path` | JSON path exists and is truthy | `target`, `pattern` (jq path) |
-| `yaml_path` | YAML path exists | `target`, `pattern` (yq path) |
 | `gh_api` | GitHub API check | `endpoint`, `expect_contains` or `json_path` |
 | `command` | Run command, check exit code | `pattern` (the command) |
 
@@ -602,7 +601,7 @@ checkpoint)`.
 llm_reviews:
   # mechanical-counterpart: GW-17
   - id: GW-21
-    domain: git-workflow
+    domain: repo-health
     prompt: |
       ...
 ```

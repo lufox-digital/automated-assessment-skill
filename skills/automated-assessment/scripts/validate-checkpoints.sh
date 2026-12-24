@@ -52,7 +52,7 @@ error()   { echo -e "${RED}ERROR:${NC} $1"; ERRORS=$((ERRORS + 1)); }
 warning() { echo -e "${YELLOW}WARNING:${NC} $1"; WARNINGS=$((WARNINGS + 1)); }
 success() { echo -e "${GREEN}OK:${NC} $1"; }
 
-VALID_TYPES="file_exists file_not_exists contains not_contains regex regex_not json_path yaml_path gh_api command script"
+VALID_TYPES="file_exists file_not_exists contains not_contains regex regex_not json_path gh_api command script"
 VALID_SEVERITIES="error warning info"
 # The runner's precondition evaluator has its own, SHORTER case list than the
 # mechanical one (run-checkpoints.sh, `case "$precond_type"`). A precondition
@@ -246,7 +246,7 @@ for FILE in "$@"; do
         function emit_missing(theid, thetype,   need, i, n, parts) {
             if (theid == "" || thetype == "") return
             if (thetype == "file_exists" || thetype == "file_not_exists") need = "target"
-            else if (thetype == "contains" || thetype == "not_contains" || thetype == "regex" || thetype == "regex_not" || thetype == "json_path" || thetype == "yaml_path") need = "target pattern"
+            else if (thetype == "contains" || thetype == "not_contains" || thetype == "regex" || thetype == "regex_not" || thetype == "json_path") need = "target pattern"
             else if (thetype == "gh_api") need = "endpoint"
             else need = ""
             n = split(need, parts, " ")

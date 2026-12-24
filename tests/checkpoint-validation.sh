@@ -56,6 +56,24 @@ EOF
 )
 out=$(bash "$VALIDATOR" "$f" 2>&1); rc=$?
 check "a well-formed file passes" 0 "$rc"
+# Every type the validator accepts has a branch in the runner. An accepted type
+# without one would be reported as skip on every run.
+types=$(sed -n 's/^VALID_TYPES="\(.*\)"$/\1/p' "$VALIDATOR")
+check "the accepted types are readable" yes "$([[ -n "$types" ]] && echo yes || echo no)"
+for type in $types; do
+    t=$(cp_file "type-$type" <<EOF
+  - id: DM-01
+    type: $type
+    target: README.md
+    pattern: "true"
+    severity: info
+    desc: "type probe"
+EOF
+    )
+    check "the runner evaluates type $type" evaluated \
+        "$(bash "$RUNNER" --json "$t" "$WORK" 2>/dev/null | jq -r '.checkpoints[] | select(.id == "DM-01")
+            | if (.evidence | startswith("Unknown checkpoint type")) then "unknown" else "evaluated" end')"
+done
 check "it reports the checkpoint count" yes "$(grep -q '2 mechanical checkpoint(s) validated' <<<"$out" && echo yes || echo no)"
 
 # --- 2. block-scalar bodies are collected and screened here, not deferred ----

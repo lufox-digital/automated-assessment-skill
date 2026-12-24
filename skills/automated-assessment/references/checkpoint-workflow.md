@@ -10,25 +10,36 @@ Detailed assessment workflow, checkpoint format, agent prompts, and validation r
 ### Step 1: Discover Checkpoints
 
 ```bash
-# Find all skills with checkpoints
-for skill_dir in ~/.claude/plugins/cache/*/skills/*/; do
-  skill_md="$skill_dir/SKILL.md"
-  checkpoints_yaml="$skill_dir/checkpoints.yaml"
-
-  # Check override in front matter
-  override=$(grep -E "^checkpoints:" "$skill_md" 2>/dev/null | cut -d: -f2 | tr -d ' ')
-
-  if [[ -n "$override" ]]; then
-    checkpoint_file="$skill_dir/$override"
-  elif [[ -f "$checkpoints_yaml" ]]; then
-    checkpoint_file="$checkpoints_yaml"
-  else
-    continue  # No checkpoints for this skill
-  fi
-
-  echo "Found: $checkpoint_file"
+# Find all skills with checkpoints; run this in the root of the assessed project.
+# The plugin cache keeps old versions, the registry names the installed ones.
+# Personal skills are single skills or whole plugins below ~/.claude/skills.
+registry=~/.claude/plugins/installed_plugins.json entries=""
+[[ ! -e "$registry" ]] ||
+  entries=$(jq -r '.plugins[][] | [.installPath, .projectPath // ""] | join("\t")' "$registry") ||
+  echo "ERROR: cannot read $registry; installed plugins are missing below" >&2
+{
+  while IFS=$'\t' read -r path project; do
+    [[ -z "$project" || "$project" -ef . ]] && printf '%s\n' "$path"
+  done <<<"$entries"
+  printf '%s\n' ~/.claude/skills/*
+} | sort -u | while IFS= read -r root; do
+  for skill_md in "$root/SKILL.md" "$root"/skills/*/SKILL.md; do
+    [[ -n "$root" && -f "$skill_md" ]] || continue
+    # The key `checkpoints:` in the front matter, else checkpoints.yaml
+    override=$(tr -d '\r' < "$skill_md" | awk '
+      /^---$/ { if (++fences == 2) exit; next }
+      fences == 1 && sub(/^checkpoints:[ \t]*/, "") {
+        sub(/[ \t]+#.*$/, ""); gsub(/["\047]/, ""); sub(/[ \t]+$/, ""); print; exit
+      }')
+    file="${skill_md%/SKILL.md}/${override:-checkpoints.yaml}"
+    [[ -z "$override" && ! -f "$file" ]] || echo "Found: $file"
+  done
 done
 ```
+
+The same skill can be listed more than once: as a plugin and as a personal skill, or as a plugin installed both for the user and for this project. Run one file per skill.
+
+The value of `checkpoints:` is a plain relative path without quotes or `#` inside it.
 
 #### Checkpoint Discovery (Convention-with-Override)
 

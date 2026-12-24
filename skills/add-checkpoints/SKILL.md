@@ -109,9 +109,8 @@ Each checkpoint records its predicted defect class and retirement condition as Y
 Only for what no command can decide. A prompt opening a line with a command
 belongs in `mechanical`; keep both halves only with `# mechanical-counterpart: <ID>`.
 
-- Code quality judgments → `domain: code-quality`
+- Code quality and architecture judgments → `domain: code-quality`
 - Documentation completeness → `domain: documentation`
-- Architecture decisions → `domain: architecture`
 
 ## Output
 
