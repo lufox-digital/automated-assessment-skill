@@ -15,7 +15,7 @@ Detailed assessment workflow, checkpoint format, agent prompts, and validation r
 # Personal skills are single skills or whole plugins below ~/.claude/skills.
 registry=~/.claude/plugins/installed_plugins.json entries=""
 [[ ! -e "$registry" ]] ||
-  entries=$(jq -r '.plugins[][] | [.installPath, .projectPath // ""] | @tsv' "$registry") ||
+  entries=$(jq -r '.plugins[][] | [.installPath, .projectPath // ""] | join("\t")' "$registry") ||
   echo "ERROR: cannot read $registry; installed plugins are missing below" >&2
 {
   while IFS=$'\t' read -r path project; do

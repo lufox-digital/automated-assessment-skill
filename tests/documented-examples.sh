@@ -86,8 +86,11 @@ skill "$local/2.0.0/skills/three" && : > "$local/2.0.0/skills/three/checkpoints.
 skill "$home/.claude/skills/own" && : > "$home/.claude/skills/own/checkpoints.yaml"
 skill "$home/.claude/skills/plugin/skills/two" && : > "$home/.claude/skills/plugin/skills/two/checkpoints.yaml"
 skill "$home/.claude/skills/plugin/skills/zero"
-jq -n --arg path "$cache/2.0.0" --arg local "$local" --arg project "$WORK/none" '{version: 2, plugins: {
+backslash="$home/.claude/plugins/cache/market/back\\new/1.0.0"
+skill "$backslash/skills/four" && : > "$backslash/skills/four/checkpoints.yaml"
+jq -n --arg back "$backslash" --arg path "$cache/2.0.0" --arg local "$local" --arg project "$WORK/none" '{version: 2, plugins: {
         "demo@market": [{scope: "user", installPath: $path}],
+        "back@market": [{scope: "user", installPath: $back}],
         "local@market": [
             {scope: "project", projectPath: $project, installPath: ($local + "/1.0.0")},
             {scope: "project", projectPath: "/elsewhere", installPath: ($local + "/2.0.0")}
@@ -98,6 +101,7 @@ $cache/2.0.0/skills/moved/rules/checks.yaml
 $cache/2.0.0/skills/one/checkpoints.yaml
 $cache/2.0.0/skills/quoted/rules/quoted.yaml
 $local/1.0.0/skills/three/checkpoints.yaml
+$backslash/skills/four/checkpoints.yaml
 $home/.claude/skills/own/checkpoints.yaml
 $home/.claude/skills/plugin/skills/two/checkpoints.yaml"
 # discover <project>: the files the block lists; its messages are in $WORK/err
