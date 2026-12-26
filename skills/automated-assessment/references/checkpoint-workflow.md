@@ -13,9 +13,10 @@ Detailed assessment workflow, checkpoint format, agent prompts, and validation r
 # Find all skills with checkpoints; run this in the root of the assessed project.
 # The plugin cache keeps old versions, the registry names the installed ones.
 # Personal skills are single skills or whole plugins below ~/.claude/skills.
+# jq reads the registry with `input`, because an empty file is then an error too.
 registry=~/.claude/plugins/installed_plugins.json entries=""
 [[ ! -e "$registry" ]] ||
-  entries=$(jq -r '.plugins[][] | [.installPath, .projectPath // ""] | join("\t")' "$registry") ||
+  entries=$(jq -nr 'input | .plugins[][] | [.installPath, .projectPath // ""] | join("\t")' "$registry") ||
   echo "ERROR: cannot read $registry; installed plugins are missing below" >&2
 {
   while IFS=$'\t' read -r path project; do
