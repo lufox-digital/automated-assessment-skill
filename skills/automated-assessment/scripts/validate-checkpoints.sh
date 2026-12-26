@@ -166,8 +166,10 @@ for FILE in "$@"; do
     # --- YAML syntax --------------------------------------------------------
     # python3 with PyYAML when available; otherwise skip rather than claim a
     # pass the tool did not earn.
-    if python3 -c "import yaml" 2>/dev/null; then
-        if python3 -c "import sys,yaml; yaml.safe_load(open(sys.argv[1]))" "$FILE" 2>/dev/null; then
+    # -I: the working directory is the checked repository, and a yaml.py there
+    # must not run.
+    if python3 -I -c "import yaml" 2>/dev/null; then
+        if python3 -I -c "import sys,yaml; yaml.safe_load(open(sys.argv[1]))" "$FILE" 2>/dev/null; then
             success "YAML parses"
         else
             error "YAML does not parse"
