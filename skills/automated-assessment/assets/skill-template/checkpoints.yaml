@@ -118,7 +118,7 @@ mechanical:
 
   # Evidence for a specific change, by executing the suite again. Opt in by
   # committing the marker and adapting the PHP version, the configuration file,
-  # the suite and the test name.
+  # the suite, the test name and its class (two backslashes per separator).
   # A report that already exists is never read. It executes candidate code: do
   # not run it in a workflow with secrets or a token that can write.
   - id: MS-08
@@ -144,7 +144,8 @@ mechanical:
         --fail-on-empty-test-suite --fail-on-risky \
         --log-junit "$report" --log-events-text "$events" || rc=$?
       if grep -Eq '<(failure|error)[ >]' "$report"; then exit 1; fi
-      grep -Eq '<testcase name="itKeepsTheContract[" ]' "$report" || exit 77
+      named='<testcase name="itKeepsTheContract(" | with data set )[^>]* class="Acme\\Tests\\Functional\\ContractTest"'
+      grep -Eq "$named" "$report" || exit 77
       [[ -s $events ]] || exit 77
       skipped=no
       if grep -Eq '^Test (Suite )?(Skipped|Marked Incomplete) ' "$events"; then skipped=yes; fi

@@ -124,9 +124,10 @@ This checkpoint executes the code of the candidate. Run it only where that code
 may run, without secrets and without a token that can write.
 
 Commit the marker `.harness/validate-local` together with `composer.lock` and the
-PHPUnit configuration. Adapt the PHP version, the configuration file, the suite
-and the test name. Keep `vendor/` and the PHPUnit cache ignored so that the tree
-stays clean. The check compares only the package versions in `vendor/` with the
+PHPUnit configuration. Adapt the PHP version, the configuration file, the suite,
+the test name and its class. Write each backslash of the class name twice, as in
+the example. A test of the same name in another class does not count. Keep
+`vendor/` and the PHPUnit cache ignored so that the tree stays clean. The check compares only the package versions in `vendor/` with the
 lock file. It sees neither an edited file in `vendor/` nor an outdated
 autoloader, so run it in a clean checkout after a fresh `composer install`.
 
@@ -154,7 +155,8 @@ autoloader, so run it in a clean checkout after a fresh `composer install`.
       --fail-on-empty-test-suite --fail-on-risky \
       --log-junit "$report" --log-events-text "$events" || rc=$?
     if grep -Eq '<(failure|error)[ >]' "$report"; then exit 1; fi
-    grep -Eq '<testcase name="itKeepsTheContract[" ]' "$report" || exit 77
+    named='<testcase name="itKeepsTheContract(" | with data set )[^>]* class="Acme\\Tests\\Functional\\ContractTest"'
+    grep -Eq "$named" "$report" || exit 77
     [[ -s $events ]] || exit 77
     skipped=no
     if grep -Eq '^Test (Suite )?(Skipped|Marked Incomplete) ' "$events"; then skipped=yes; fi

@@ -159,8 +159,13 @@ suite() {
     SUITE_RC=$3 outcome "suite: exit $3, report $2, event ${4:-none}" MS-08 "$1"
     echo "$started" > ../events
 }
-case_ok='<testcase name="itKeepsTheContract"/>'
+# The attributes as PHPUnit 10.5 to 13.5 write them.
+at='file="/w/tests/ContractTest.php" line="5" class="Acme\Tests\Functional\ContractTest"'
+case_ok="<testcase name=\"itKeepsTheContract\" $at classname=\"Acme.Tests.Functional.ContractTest\" assertions=\"1\" time=\"0.000370\"/>"
 suite pass "$case_ok" 0
+# Another class of the suite has a test of the same name.
+suite skip "${case_ok//ContractTest/OtherTest}" 0
+suite pass "${case_ok//ContractTest/OtherTest}$case_ok" 0
 suite fail '<testcase name="itKeepsTheContract"><failure type="x">y</failure></testcase>' 1
 suite skip '' 0
 suite skip '' 255
@@ -173,10 +178,11 @@ suite skip "$case_ok" 0 'Test Suite Skipped (BTest, no database)'
 suite pass "$case_ok" 0 'Test Passed (ATest::itReportsTest Skipped (x))'
 suite fail '<testcase name="itKeepsTheContract"><error type="x">y</error></testcase>' 2
 suite fail "$case_ok"'<testcase name="another"><error type="x">y</error></testcase>' 2
-provider='<testcase name="itKeepsTheContract with data set &quot;one&quot;"'
+provider="<testcase name=\"itKeepsTheContract with data set &quot;a &gt; b&quot;\" $at"
 suite pass "$provider/>" 0
 suite fail "$provider><failure type=\"x\">y</failure></testcase>" 1
-suite skip '<testcase name="itKeepsTheContractElsewhere"/>' 0
+suite skip "<testcase name=\"itKeepsTheContractElsewhere\" $at/>" 0
+suite skip "<testcase name=\"itKeepsTheContractElsewhere\" $at/>${case_ok//ContractTest/OtherTest}" 0
 suite skip "$case_ok" 255
 # PHPUnit fails a suite for a deprecation, a warning or a risky test without
 # writing an element for it.
