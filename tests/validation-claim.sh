@@ -180,6 +180,11 @@ suite fail '<testcase name="itKeepsTheContract"><error type="x">y</error></testc
 suite fail "$case_ok"'<testcase name="another"><error type="x">y</error></testcase>' 2
 provider="<testcase name=\"itKeepsTheContract with data set &quot;a &gt; b&quot;\" $at"
 suite pass "$provider/>" 0
+# The attributes Repeat and Retry of PHPUnit 13.3 add the run to the name.
+repeated="${case_ok/itKeepsTheContract/itKeepsTheContract (repetition 1 of 2)}"
+suite pass "$repeated${repeated/1 of 2/2 of 2}" 0
+suite pass "${repeated/repetition 1/attempt 2}" 0
+suite skip "${repeated//ContractTest/OtherTest}" 0
 suite fail "$provider><failure type=\"x\">y</failure></testcase>" 1
 suite skip "<testcase name=\"itKeepsTheContractElsewhere\" $at/>" 0
 suite skip "<testcase name=\"itKeepsTheContractElsewhere\" $at/>${case_ok//ContractTest/OtherTest}" 0

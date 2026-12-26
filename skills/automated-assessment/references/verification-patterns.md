@@ -156,7 +156,7 @@ autoloader, so run it in a clean checkout after a fresh `composer install`.
       --fail-on-empty-test-suite --fail-on-risky \
       --log-junit "$report" --log-events-text "$events" || rc=$?
     if grep -Eq '<(failure|error)[ >]' "$report"; then exit 1; fi
-    named='<testcase name="itKeepsTheContract(" | with data set )[^>]* class="Acme\\Tests\\Functional\\ContractTest"'
+    named='<testcase name="itKeepsTheContract(" | with data set | \()[^>]* class="Acme\\Tests\\Functional\\ContractTest"'
     grep -Eq "$named" "$report" || exit 77
     [[ -s $events ]] || exit 77
     skipped=no
