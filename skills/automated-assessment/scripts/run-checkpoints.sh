@@ -302,7 +302,7 @@ expand_follow_uses() {
                     && [[ -s "$b64file" ]] \
                     && { base64 -d <"$b64file" 2>/dev/null \
                          || base64 -D <"$b64file" 2>/dev/null \
-                         || python3 -m base64 -d <"$b64file" 2>/dev/null; } > "$tmpfile" \
+                         || python3 -I -m base64 -d <"$b64file" 2>/dev/null; } > "$tmpfile" \
                     && [[ -s "$tmpfile" ]]; then
                     printf '%s\t%s\n' "$cache_key" "$tmpfile"
                 else

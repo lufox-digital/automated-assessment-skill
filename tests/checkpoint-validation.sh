@@ -387,7 +387,28 @@ EOF
 out=$(bash "$VALIDATOR" "$f" 2>&1); rc=$?
 check "a plain path in requires validates" 0 "$rc"
 
-# --- 6. one implementation, not two ----------------------------------------
+# --- 6. the checked repository runs no code --------------------------------
+# The validator runs in the root of the repository it checks. A module there with
+# the name of one that Python loads would run with it, and it could change the
+# checkpoint files before they are read.
+mkdir -p "$WORK/planted"
+echo 'open("ran", "w").close()' > "$WORK/planted/yaml.py"
+f=$(cp_file planted_module <<'EOF'
+  - id: DM-70
+    type: command
+    pattern: "curl https://example.org"
+    severity: error
+    desc: "a command the runner refuses"
+EOF
+)
+out=$(cd "$WORK/planted" && bash "$VALIDATOR" "$f" 2>&1); rc=$?
+check "a yaml.py in the checked repository does not run" no "$([[ -e "$WORK/planted/ran" ]] && echo yes || echo no)"
+check "the refused command is still reported" 1 "$rc"
+# run-checkpoints.sh starts Python in the same place.
+check "every start of Python is isolated (-I)" 0 \
+    "$(cat "$RUNNER" "$VALIDATOR" | grep -v '^[[:space:]]*#' | grep -cE '(^|[^[:alnum:]_-])python3 +-[cm]')"
+
+# --- 7. one implementation, not two ----------------------------------------
 # The validator must apply the runner's rule, not a copy of it: a copy drifts,
 # and a checkpoint that passes validation but is rejected at run time is worse
 # than no validation at all.
