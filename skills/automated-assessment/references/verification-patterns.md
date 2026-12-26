@@ -125,9 +125,10 @@ may run, without secrets and without a token that can write.
 
 Commit the marker `.harness/validate-local` together with `composer.lock` and the
 PHPUnit configuration. Adapt the PHP version, the configuration file, the suite,
-the test name and its class. Write each backslash of the class name twice, as in
-the example. A test of the same name in another class does not count. Keep
-`vendor/` and the PHPUnit cache ignored so that the tree stays clean. The check compares only the package versions in `vendor/` with the
+the test name and its class with the namespace. Write each backslash of the
+class name twice, as in the example. A test of the same name in another class
+does not count. Keep `vendor/` and the PHPUnit cache ignored so that the tree
+stays clean. The check compares only the package versions in `vendor/` with the
 lock file. It sees neither an edited file in `vendor/` nor an outdated
 autoloader, so run it in a clean checkout after a fresh `composer install`.
 
@@ -226,7 +227,7 @@ For skill and plugin repos: the Release workflow run for the most recent tag mus
   desc: "Latest tag's Release workflow must be green"
 ```
 
-Uses the tag's commit SHA (via `git rev-list -n1`) plus `gh api` with `{owner}/{repo}` placeholders, which `gh` resolves from the git remote. Exits `77` (skip) if the clone has no tag, while the run is unfinished, if the API is unavailable, or if the tag's commit has more than 100 runs and the newest 100 contain no Release run. The checkpoint runner exits `0` for a skip, so a gate that requires the green run lists `AA-03` in `require_pass` of the harness (see [Pattern 2](#pattern-2-evidence-for-a-specific-change)). It needs the tags and the full history: use `fetch-depth: 0` with `actions/checkout`.
+Uses the tag's commit SHA (via `git rev-list -n1`) plus `gh api` with `{owner}/{repo}` placeholders, which `gh` resolves from the git remote. Exits `77` (skip) if the clone has no tag, while the run is unfinished, if the API is unavailable, or if the tag's commit has more than 100 runs and the newest 100 contain no Release run. The checkpoint runner exits `0` for a skip, so a gate that requires the green run lists the ID of this checkpoint in `require_pass` of the agent-harness declaration (effect: [Pattern 2](#pattern-2-evidence-for-a-specific-change); syntax: [Explicitly required checkpoint results](https://github.com/lufox-digital/agent-harness-skill/blob/main/skills/agent-harness/references/enforcement-mechanisms.md#explicitly-required-checkpoint-results)). It needs the tags and the full history: use `fetch-depth: 0` with `actions/checkout`.
 
 ## Pattern 4: Batch-Operation Dry-Run Artifact
 
