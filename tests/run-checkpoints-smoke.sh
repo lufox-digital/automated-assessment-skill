@@ -142,12 +142,12 @@ check "sq pattern stays byte-identical"  pass "$(status_of DM-07)"
 check "a succeeding multi-line script passes" pass "$(status_of DM-08)"
 check "a failing multi-line script fails" fail "$(status_of DM-09)"
 check "control syntax runs, is not 'rejected'" yes \
-    "$(jq -r '.checkpoints[] | select(.id=="DM-09") | .evidence' <<<"$out" | grep -q '^Script failed$' && echo yes || echo no)"
+    "$(grep -q '^Script failed$' < <(jq -r '.checkpoints[] | select(.id=="DM-09") | .evidence' <<<"$out") && echo yes || echo no)"
 check "a dangerous script body is blocked" blocked "$(status_of DM-10)"
 check "the refusal names the screen" yes \
-    "$(jq -r '.checkpoints[] | select(.id=="DM-10") | .evidence' <<<"$out" | grep -q '^Script rejected: contains dangerous pattern$' && echo yes || echo no)"
+    "$(grep -q '^Script rejected: contains dangerous pattern$' < <(jq -r '.checkpoints[] | select(.id=="DM-10") | .evidence' <<<"$out") && echo yes || echo no)"
 check "the refusal names the reason" yes \
-    "$(jq -r '.checkpoints[] | select(.id=="DM-04") | .evidence' <<<"$out" | grep -q 'command-chaining metacharacter' && echo yes || echo no)"
+    "$(grep -q 'command-chaining metacharacter' < <(jq -r '.checkpoints[] | select(.id=="DM-04") | .evidence' <<<"$out") && echo yes || echo no)"
 
 # A `target:` block scalar used to be captured as the literal "|" — every body
 # line dropped, the checkpoint rejected as if its command were the pipe symbol.

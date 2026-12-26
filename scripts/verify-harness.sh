@@ -312,7 +312,7 @@ check_commands() {
         local composer_builtins="install|update|require|remove|dump-autoload|dumpautoload|clear-cache|clearcache|config|create-project|exec|global|init|outdated|prohibits|why|why-not|search|self-update|selfupdate|show|status|validate|archive|browse|check-platform-reqs|diagnose|fund|licenses|run-script|suggests|upgrade"
         while IFS= read -r script; do
             # Skip built-in composer commands
-            if echo "$script" | grep -qE "^(${composer_builtins})$"; then
+            if grep -qE "^(${composer_builtins})$" <<< "$script"; then
                 continue
             fi
             # Look for the script name in composer.json's scripts section
