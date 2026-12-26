@@ -226,7 +226,7 @@ For skill and plugin repos: the Release workflow run for the most recent tag mus
   desc: "Latest tag's Release workflow must be green"
 ```
 
-Uses the tag's commit SHA (via `git rev-list -n1`) plus `gh api` with `{owner}/{repo}` placeholders, which `gh` resolves from the git remote. Exits `77` (skip) if the clone has no tag, while the run is unfinished, if the API is unavailable, or if the tag's commit has more than 100 runs and the newest 100 contain no Release run. It needs the tags and the full history: use `fetch-depth: 0` with `actions/checkout`.
+Uses the tag's commit SHA (via `git rev-list -n1`) plus `gh api` with `{owner}/{repo}` placeholders, which `gh` resolves from the git remote. Exits `77` (skip) if the clone has no tag, while the run is unfinished, if the API is unavailable, or if the tag's commit has more than 100 runs and the newest 100 contain no Release run. The checkpoint runner exits `0` for a skip, so a gate that requires the green run lists `AA-03` in `require_pass` of the harness (see [Pattern 2](#pattern-2-evidence-for-a-specific-change)). It needs the tags and the full history: use `fetch-depth: 0` with `actions/checkout`.
 
 ## Pattern 4: Batch-Operation Dry-Run Artifact
 
