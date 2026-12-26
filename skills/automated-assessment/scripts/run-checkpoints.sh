@@ -141,7 +141,7 @@ json_escape() {
 CHECKPOINT_FILE_JSON=$(json_escape "$CHECKPOINT_FILE")
 
 # Detect grep PCRE capability
-if echo "test" | grep -qP "test" 2>/dev/null; then
+if grep -qP "test" 2>/dev/null <<< "test"; then
     GREP_MODE="-P"
 else
     GREP_MODE="-E"
