@@ -112,8 +112,9 @@ design-only assessment without creating an application or CI repair task.
 Group only applicable `llm_review` checkpoints by domain. Choose focused agents
 for independently reviewable risks; a small, single-domain task may need one.
 Do not start duplicate reviews because two loaded skills request the same check.
-Record one shared time/round budget before repair starts; after three repair and
-review rounds, report unresolved findings rather than silently starting over.
+Record one shared time/round budget before repair starts. When the loop ends (see
+`SKILL.md`: a round without a finding, or two rounds in a row with edge cases only), report
+unresolved findings rather than silently starting over.
 
 ```
 Agent: repo-health
