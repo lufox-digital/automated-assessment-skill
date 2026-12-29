@@ -61,8 +61,9 @@ Give validators raw evidence and relevant repository access, without the author'
 Choose parallel specialists only for independent risks; reuse evidence for an unchanged
 revision and property rather than opening another loop per skill. Share the task's review
 budget. The loop ends with the first round without a finding, or after two rounds in a row
-that find only edge cases; then name what is unresolved. A text or patch for people outside
-the organisation needs two clean rounds. The full rule is in the git-workflow skill:
+that find only edge cases of configuration, timing or rate limits; then name what is
+unresolved. A text or patch for people outside the organisation needs two rounds without
+any finding, also none about an edge case. The full rule is in the git-workflow skill:
 [end of a review loop](https://github.com/lufox-digital/git-workflow-skill/blob/main/skills/git-workflow/references/pull-request-workflow.md#review-until-no-new-findings-needs-a-bounded-finding-criterion-from-round-one).
 
 ## Assessment-First Rule
