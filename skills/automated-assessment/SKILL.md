@@ -60,7 +60,11 @@ For LLM review, use the candidate/validation contract in `references/checkpoint-
 Give validators raw evidence and relevant repository access, without the author's conclusion.
 Choose parallel specialists only for independent risks; reuse evidence for an unchanged
 revision and property rather than opening another loop per skill. Share the task's review
-budget, with at most three repair/review rounds before an explicit unresolved result.
+budget. The loop ends with the first round without a finding, or after two rounds in a row
+that find only edge cases of configuration, timing or rate limits; then name what is
+unresolved. A text or patch for people outside the organisation needs two rounds without
+any finding, also none about an edge case. The full rule is in the git-workflow skill:
+[end of a review loop](https://github.com/lufox-digital/git-workflow-skill/blob/main/skills/git-workflow/references/pull-request-workflow.md#review-until-no-new-findings-needs-a-bounded-finding-criterion-from-round-one).
 
 ## Assessment-First Rule
 
@@ -68,6 +72,11 @@ Run the applicable assessment before a project-wide quality enhancement (coverag
 mutation testing, quality gates or static-analysis level). Its gap report becomes the
 task list. Keep a small, already scoped change focused; do not manufacture an unrelated
 assessment or substitute a near-miss skill when no checkpoints cover the request.
+
+Before you report a larger change as done, run the assessment skill that matches it, and
+correct what it finds without a further order: `typo3-conformance` for a TYPO3 extension,
+`security-audit` for a change with an attack surface, this skill for compliance, coverage
+or test-suite work. A change of a few lines without an attack surface needs none.
 
 ### Workflow
 1. `/automated-assessment` with relevant skills
